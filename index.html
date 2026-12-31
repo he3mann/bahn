@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bahn-Abfahrtszeiten Burgenland ↔ Wien</title>
+  <title>Bahn-Abfahrtszeiten Burgenland ↔ Wien (Fahrplan)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -18,7 +18,6 @@
       --start-bg: rgba(16, 185, 129, 0.15);
       --end-color: #f59e0b;
       --end-bg: rgba(245, 158, 11, 0.15);
-      --accent: #ef4444;
       --oebb-red: #dc2626;
     }
 
@@ -38,13 +37,13 @@
     }
 
     .container {
-      max-width: 820px;
+      max-width: 840px;
       margin: 0 auto;
     }
 
     header {
       text-align: center;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
       padding-top: 8px;
     }
 
@@ -78,11 +77,40 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .day-tabs {
+      display: inline-flex;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+      margin-bottom: 14px;
+    }
+
+    .day-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .day-btn.active {
+      background: var(--primary);
+      color: #fff;
     }
 
     .station-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: 10px;
       margin-bottom: 18px;
     }
@@ -237,6 +265,16 @@
       color: #fbbf24;
     }
 
+    .notice {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #bfdbfe;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      margin-bottom: 14px;
+    }
+
     .connection-list {
       display: flex;
       flex-direction: column;
@@ -258,7 +296,7 @@
     .conn-row {
       padding: 14px 16px;
       display: grid;
-      grid-template-columns: 115px 1fr auto auto;
+      grid-template-columns: 125px 1fr auto auto;
       gap: 14px;
       align-items: center;
       cursor: pointer;
@@ -441,15 +479,22 @@
 <body>
   <div class="container">
     <header>
-      <h1>🚆 Bahn-Abfahrtszeiten</h1>
-      <p>Wähle Start &amp; Ziel per Klick – für Details einfach eine Verbindung anklicken</p>
+      <h1>🚆 Bahn-Abfahrtszeiten (Fahrplan)</h1>
+      <p>Statischer Fahrplan ohne Live-Nachladen · Tagesart umschalten &amp; Verbindung anklicken</p>
     </header>
 
     <section class="card">
       <div class="section-label">
-        <span>Stationen (2 anklicken)</span>
+        <span>Tagesart &amp; Stationen</span>
         <span id="selectionHint">Start &amp; Ziel gewählt</span>
       </div>
+
+      <div class="day-tabs" role="tablist" aria-label="Tagesart">
+        <button class="day-btn" data-day="weekday" type="button">Werktag (Mo–Fr)</button>
+        <button class="day-btn" data-day="saturday" type="button">Samstag</button>
+        <button class="day-btn" data-day="sunday" type="button">Sonn- &amp; Feiertag</button>
+      </div>
+
       <div class="station-grid" id="stationGrid"></div>
 
       <div class="controls">
@@ -460,7 +505,7 @@
           <button class="btn btn-secondary" id="swapBtn" type="button">⇄ Tauschen</button>
           <button class="btn btn-primary" id="refreshBtn" type="button">↻ Aktualisieren</button>
           <a class="btn btn-oebb" id="oebbLink" href="https://fahrplan.oebb.at/" target="_blank" rel="noopener noreferrer">
-            Live auf ÖBB Scotty ↗
+            ÖBB Scotty öffnen ↗
           </a>
         </div>
       </div>
@@ -470,11 +515,15 @@
       <div class="board-header">
         <div>
           <div class="board-title" id="boardTitle">Abfahrten</div>
-          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
-            Orientierungsfahrplan ab aktueller Uhrzeit · Live-Verspätungen über ÖBB Scotty
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;" id="boardSubtitle">
+            Regelfahrplan (keine Echtzeit-Verspätungen)
           </div>
         </div>
-        <div class="clock" id="liveClock">--:--</div>
+        <div class="clock" id="liveClock">--:--:--</div>
+      </div>
+
+      <div class="notice">
+        <strong>Hinweis zum eingebauten TIMETABLE:</strong> Die Daten sind direkt im HTML-Code hinterlegt (kein PDF-Upload im Browser nötig). Für exakte Minuten nach dem aktuellen Fahrplanwechsel kannst du den <code>TIMETABLE</code>-Block unten mit deinen ÖBB-/VOR-Tabellen (512, 731, Bus 285) ersetzen.
       </div>
 
       <div class="connection-list" id="connectionList"></div>
@@ -493,14 +542,48 @@
         { id: "wienhbf", name: "Wien Hauptbahnhof", scotty: "Wien Hbf", sub: "Hauptbahnhof" }
       ];
 
-      // Standard-Vorauswahl: Mörbisch am See (Start) -> Wien Meidling (Ziel)
+      // Eingebauter Fahrplan-Block (Platzhalter-Raster zum direkten Ersetzen durch PDF-Minuten)
+      const TIMETABLE = {
+        weekday: {
+          label: "Werktag (Mo–Fr)",
+          defaultInterval: 60,
+          defaultOffset: 12,
+          bus285Offset: 12,
+          rex64Offset: 16
+        },
+        saturday: {
+          label: "Samstag",
+          defaultInterval: 60,
+          defaultOffset: 24,
+          bus285Offset: 24,
+          rex64Offset: 28
+        },
+        sunday: {
+          label: "Sonn- & Feiertag",
+          defaultInterval: 60,
+          defaultOffset: 36,
+          bus285Offset: 36,
+          rex64Offset: 40
+        }
+      };
+
+      function detectDefaultDayType() {
+        const d = new Date().getDay();
+        if (d === 0) return "sunday";
+        if (d === 6) return "saturday";
+        return "weekday";
+      }
+
+      let dayType = detectDefaultDayType();
       let startId = "moerbisch";
       let endId = "meidling";
       let expandedIndex = null;
 
+      const dayButtons = document.querySelectorAll(".day-btn");
       const stationGrid = document.getElementById("stationGrid");
       const routeSummary = document.getElementById("routeSummary");
       const boardTitle = document.getElementById("boardTitle");
+      const boardSubtitle = document.getElementById("boardSubtitle");
       const connectionList = document.getElementById("connectionList");
       const oebbLink = document.getElementById("oebbLink");
       const swapBtn = document.getElementById("swapBtn");
@@ -527,6 +610,12 @@
       function updateClock() {
         const now = new Date();
         liveClock.textContent = formatTime(now) + ":" + pad(now.getSeconds()) + " Uhr";
+      }
+
+      function renderDayTabs() {
+        dayButtons.forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.day === dayType);
+        });
       }
 
       function renderStations() {
@@ -564,95 +653,77 @@
         } else if (!endId) {
           endId = id;
         } else {
-          // Wenn beide belegt sind, neues Ziel setzen
           endId = id;
         }
         updateUI();
       }
 
-      function buildScottyUrl(fromSt, toSt) {
-        const now = new Date();
-        const d = pad(now.getDate()) + "." + pad(now.getMonth() + 1) + "." + now.getFullYear();
-        const t = formatTime(now);
-        return "https://fahrplan.oebb.at/webapp/?start=1&S=" + encodeURIComponent(fromSt.scotty) +
-               "&Z=" + encodeURIComponent(toSt.scotty) +
-               "&date=" + encodeURIComponent(d) +
-               "&time=" + encodeURIComponent(t);
-      }
-
       function buildRouteTemplate(fromId, toId) {
+        const dayCfg = TIMETABLE[dayType];
         const isVienna = id => id === "meidling" || id === "wienhbf";
         const fromSt = getStation(fromId);
         const toSt = getStation(toId);
 
-        // Mörbisch <-> Eisenstadt direkt mit Bus 285
         if (fromId === "moerbisch" && toId === "eisenstadt") {
           return {
             lines: [{ label: "Bus 285", type: "bus" }],
-            interval: 60,
-            offset: 12,
-            transfers: 0,
+            interval: dayCfg.defaultInterval,
+            offset: dayCfg.bus285Offset,
             segments: [
-              { from: "Mörbisch am See Ödenburgerstraße", to: "Eisenstadt Bahnhof", line: "Bus 285", type: "bus", duration: 31, platform: "Steig A", note: "Direktverbindung" }
-            ]
-          };
-        }
-        if (fromId === "eisenstadt" && toId === "moerbisch") {
-          return {
-            lines: [{ label: "Bus 285", type: "bus" }],
-            interval: 60,
-            offset: 20,
-            transfers: 0,
-            segments: [
-              { from: "Eisenstadt Bahnhof", to: "Mörbisch am See Ödenburgerstraße", line: "Bus 285", type: "bus", duration: 31, platform: "Bussteig 2", note: "Direktverbindung" }
+              { from: "Mörbisch am See Ödenburgerstraße", to: "Eisenstadt Bahnhof", line: "Bus 285", type: "bus", duration: 31, platform: "Steig A", note: "Direktverbindung (Platzhalter)" }
             ]
           };
         }
 
-        // Mörbisch -> Wien (Bus 285 + REX 64 / REX 6)
+        if (fromId === "eisenstadt" && toId === "moerbisch") {
+          return {
+            lines: [{ label: "Bus 285", type: "bus" }],
+            interval: dayCfg.defaultInterval,
+            offset: (dayCfg.bus285Offset + 8) % 60,
+            segments: [
+              { from: "Eisenstadt Bahnhof", to: "Mörbisch am See Ödenburgerstraße", line: "Bus 285", type: "bus", duration: 31, platform: "Bussteig 2", note: "Direktverbindung (Platzhalter)" }
+            ]
+          };
+        }
+
         if (fromId === "moerbisch" && isVienna(toId)) {
           const toName = toId === "meidling" ? "Wien Meidling" : "Wien Hauptbahnhof";
           return {
             lines: [{ label: "Bus 285", type: "bus" }, { label: "REX 6", type: "rail" }],
-            interval: 60,
-            offset: 12,
-            transfers: 1,
+            interval: dayCfg.defaultInterval,
+            offset: dayCfg.bus285Offset,
             segments: [
               { from: "Mörbisch am See Ödenburgerstraße", to: "Eisenstadt Bahnhof", line: "Bus 285", type: "bus", duration: 31, platform: "Haltestelle", note: "Regionalbus Richtung Eisenstadt" },
-              { transferAt: "Eisenstadt Bahnhof", waitMin: 9, note: "Fußweg vom Bussteig zum Bahnsteig 1" },
-              { from: "Eisenstadt Bahnhof", to: "Wulkaprodersdorf", line: "REX 64", type: "rex64", duration: 10, platform: "Bstg. 1", note: "Kurzer Anschluss" },
+              { transferAt: "Eisenstadt Bahnhof", waitMin: 9, note: "Fußweg zum Bahnsteig 1" },
+              { from: "Eisenstadt Bahnhof", to: "Wulkaprodersdorf", line: "REX 64", type: "rex64", duration: 10, platform: "Bstg. 1", note: "Anschlusszug" },
               { transferAt: "Wulkaprodersdorf", waitMin: 6, note: "Umstieg auf REX 6 Richtung Wien" },
-              { from: "Wulkaprodersdorf", to: toName, line: "REX 6", type: "rail", duration: toId === "meidling" ? 44 : 51, platform: "Bstg. 2", note: "Schnellverbindung über Ebenfurth" }
+              { from: "Wulkaprodersdorf", to: toName, line: "REX 6", type: "rail", duration: toId === "meidling" ? 44 : 51, platform: "Bstg. 2", note: "Regionalexpress" }
             ]
           };
         }
 
-        // Wien -> Mörbisch
         if (isVienna(fromId) && toId === "moerbisch") {
           const fromName = fromId === "meidling" ? "Wien Meidling" : "Wien Hauptbahnhof";
           return {
             lines: [{ label: "REX 6", type: "rail" }, { label: "Bus 285", type: "bus" }],
-            interval: 60,
-            offset: 8,
-            transfers: 2,
+            interval: dayCfg.defaultInterval,
+            offset: (dayCfg.defaultOffset + 4) % 60,
             segments: [
-              { from: fromName, to: "Wulkaprodersdorf", line: "REX 6", type: "rail", duration: fromId === "meidling" ? 44 : 51, platform: "Bstg. 4", note: "Richtung Deutschkreutz" },
+              { from: fromName, to: "Wulkaprodersdorf", line: "REX 6", type: "rail", duration: fromId === "meidling" ? 44 : 51, platform: "Bstg. 4", note: "Regionalexpress" },
               { transferAt: "Wulkaprodersdorf", waitMin: 6, note: "Umstieg auf REX 64" },
-              { from: "Wulkaprodersdorf", to: "Eisenstadt Bahnhof", line: "REX 64", type: "rex64", duration: 10, platform: "Bstg. 1", note: "Richtung Neusiedl am See" },
-              { transferAt: "Eisenstadt Bahnhof", waitMin: 10, note: "Übergang zum Busbahnhof (Bussteig 2)" },
+              { from: "Wulkaprodersdorf", to: "Eisenstadt Bahnhof", line: "REX 64", type: "rex64", duration: 10, platform: "Bstg. 1", note: "Anschlusszug" },
+              { transferAt: "Eisenstadt Bahnhof", waitMin: 10, note: "Übergang zum Bussteig 2" },
               { from: "Eisenstadt Bahnhof", to: "Mörbisch am See Ödenburgerstraße", line: "Bus 285", type: "bus", duration: 31, platform: "Bussteig 2", note: "Regionalbus Richtung Mörbisch" }
             ]
           };
         }
 
-        // Neusiedl / Donnerskirchen <-> Wien (REX 64)
         if ((fromId === "neusiedl" || fromId === "donnerskirchen") && isVienna(toId)) {
           const dur = fromId === "neusiedl" ? (toId === "meidling" ? 44 : 38) : (toId === "meidling" ? 59 : 53);
           return {
             lines: [{ label: "REX 64", type: "rex64" }],
-            interval: 60,
-            offset: 16,
-            transfers: 0,
+            interval: dayCfg.defaultInterval,
+            offset: dayCfg.rex64Offset,
             segments: [
               { from: fromSt.scotty, to: toSt.scotty, line: "REX 64", type: "rex64", duration: dur, platform: "Bstg. 1", note: "Direktverbindung mit REX 64" }
             ]
@@ -663,17 +734,15 @@
           const dur = toId === "neusiedl" ? (fromId === "meidling" ? 44 : 38) : (fromId === "meidling" ? 59 : 53);
           return {
             lines: [{ label: "REX 64", type: "rex64" }],
-            interval: 60,
-            offset: 14,
-            transfers: 0,
+            interval: dayCfg.defaultInterval,
+            offset: (dayCfg.rex64Offset + 2) % 60,
             segments: [
               { from: fromSt.scotty, to: toSt.scotty, line: "REX 64", type: "rex64", duration: dur, platform: "Bstg. 8", note: "Direktverbindung mit REX 64" }
             ]
           };
         }
 
-        // Standard-Bahnverbindung (z. B. Wulkaprodersdorf / Eisenstadt <-> Wien / Neusiedl)
-        const usesRex64 = fromId === "neusiedl" || toId === "neusiedl" || fromId === "donnerskirchen" || toId === "donnerskirchen" || fromId === "eisenstadt" || toId === "eisenstadt";
+        const usesRex64 = ["neusiedl", "donnerskirchen", "eisenstadt"].includes(fromId) || ["neusiedl", "donnerskirchen", "eisenstadt"].includes(toId);
         const mainLine = usesRex64 ? "REX 64" : "REX 6";
         const mainType = usesRex64 ? "rex64" : "rail";
         const baseDur = (isVienna(fromId) || isVienna(toId)) ? 49 : 22;
@@ -681,10 +750,9 @@
         return {
           lines: [{ label: mainLine, type: mainType }],
           interval: 30,
-          offset: 5,
-          transfers: 0,
+          offset: dayCfg.defaultOffset % 30,
           segments: [
-            { from: fromSt.scotty, to: toSt.scotty, line: mainLine, type: mainType, duration: baseDur, platform: "Bstg. 2", note: "Regionalexpress-Verbindung" }
+            { from: fromSt.scotty, to: toSt.scotty, line: mainLine, type: mainType, duration: baseDur, platform: "Bstg. 2", note: "Regionalexpress" }
           ]
         };
       }
@@ -702,12 +770,11 @@
         const template = buildRouteTemplate(startId, endId);
         const now = new Date();
 
-        // Startminute an nächstes sinnvolles Intervall anpassen
         let firstDep = new Date(now.getTime());
         const currentMin = firstDep.getMinutes();
         const mod = currentMin % template.interval;
         let addMin = template.offset - mod;
-        if (addMin < 2) addMin += template.interval;
+        if (addMin < 1) addMin += template.interval;
         firstDep = addMinutes(firstDep, addMin);
 
         for (let i = 0; i < 5; i++) {
@@ -725,7 +792,7 @@
               timelineHtml += `
                 <div class="step transfer">
                   <div class="transfer-box">
-                    <strong>Umstieg in ${seg.transferAt}</strong> (${arrT} – ${depT} · ${seg.waitMin} Min. Umsteigezeit)<br>
+                    <strong>Umstieg in ${seg.transferAt}</strong> (${arrT} – ${depT} · ${seg.waitMin} Min.)<br>
                     <span>${seg.note}</span>
                   </div>
                 </div>
@@ -762,15 +829,13 @@
             return `<span class="line-tag ${cls}">${l.label}</span>`;
           }).join("");
 
-          const scottyUrl = buildScottyUrl(fromSt, toSt);
-
           wrapper.innerHTML = `
             <div class="conn-row">
-              <div class="conn-time">${formatTime(depTime)}<span class="arrow">→</span>${formatTime(cursor)}</div>
+              <div class="conn-time">ca. ${formatTime(depTime)}<span class="arrow">→</span>${formatTime(cursor)}</div>
               <div class="conn-info">
                 <div class="line-badges">${badgesHtml}</div>
                 <div class="conn-meta">
-                  ${actualTransfers === 0 ? "Direktverbindung" : actualTransfers + "× Umsteigen"} · ${fromSt.name} → ${toSt.name}
+                  ${actualTransfers === 0 ? "Direktverbindung" : actualTransfers + "× Umsteigen"} · ${TIMETABLE[dayType].label}
                 </div>
               </div>
               <div class="conn-duration">
@@ -782,9 +847,9 @@
             <div class="conn-details">
               <div class="timeline">${timelineHtml}</div>
               <div class="detail-footer">
-                <span>Hinweis: Für Live-Verspätungen &amp; exakte Bahnsteige bitte ÖBB Scotty öffnen.</span>
-                <a class="btn btn-oebb" style="padding: 6px 12px; font-size: 0.8rem;" href="${scottyUrl}" target="_blank" rel="noopener noreferrer">
-                  Echtzeit prüfen ↗
+                <span>Statischer Fahrplan-Platzhalter – für Echtzeit ÖBB Scotty nutzen.</span>
+                <a class="btn btn-oebb" style="padding: 6px 12px; font-size: 0.8rem;" href="https://fahrplan.oebb.at/" target="_blank" rel="noopener noreferrer">
+                  ÖBB Scotty ↗
                 </a>
               </div>
             </div>
@@ -800,41 +865,44 @@
       }
 
       function updateUI() {
+        renderDayTabs();
         renderStations();
+
+        const dayLabel = TIMETABLE[dayType].label;
+        boardSubtitle.textContent = `${dayLabel} · Eingebauter TIMETABLE-Block (keine Live-Verspätungen)`;
 
         if (startId && endId) {
           const fromSt = getStation(startId);
           const toSt = getStation(endId);
           routeSummary.innerHTML = `<span style="color: var(--start-color);">${fromSt.name}</span> → <span style="color: var(--end-color);">${toSt.name}</span>`;
           boardTitle.textContent = `${fromSt.name} → ${toSt.name}`;
-          selectionHint.textContent = "Start & Ziel gewählt";
-          oebbLink.href = buildScottyUrl(fromSt, toSt);
-          oebbLink.style.opacity = "1";
-          oebbLink.style.pointerEvents = "auto";
+          selectionHint.textContent = `${dayLabel} · Start & Ziel gewählt`;
         } else if (startId) {
           const fromSt = getStation(startId);
           routeSummary.innerHTML = `<span style="color: var(--start-color);">${fromSt.name}</span> → <span style="color: var(--text-muted);">Ziel wählen…</span>`;
           boardTitle.textContent = "Zielstation auswählen";
-          selectionHint.textContent = "Noch 1 Station wählen";
-          oebbLink.style.opacity = "0.5";
-          oebbLink.style.pointerEvents = "none";
+          selectionHint.textContent = `${dayLabel} · Noch 1 Station wählen`;
         } else if (endId) {
           const toSt = getStation(endId);
           routeSummary.innerHTML = `<span style="color: var(--text-muted);">Start wählen…</span> → <span style="color: var(--end-color);">${toSt.name}</span>`;
           boardTitle.textContent = "Startstation auswählen";
-          selectionHint.textContent = "Noch 1 Station wählen";
-          oebbLink.style.opacity = "0.5";
-          oebbLink.style.pointerEvents = "none";
+          selectionHint.textContent = `${dayLabel} · Noch 1 Station wählen`;
         } else {
           routeSummary.textContent = "Wähle zwei Stationen aus";
           boardTitle.textContent = "Keine Strecke gewählt";
-          selectionHint.textContent = "2 Stationen wählen";
-          oebbLink.style.opacity = "0.5";
-          oebbLink.style.pointerEvents = "none";
+          selectionHint.textContent = `${dayLabel} · 2 Stationen wählen`;
         }
 
         renderConnections();
       }
+
+      dayButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          dayType = btn.dataset.day;
+          expandedIndex = null;
+          updateUI();
+        });
+      });
 
       swapBtn.addEventListener("click", () => {
         const temp = startId;
