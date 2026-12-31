@@ -142,19 +142,14 @@
         { id: "wienhbf", name: "Wien Hauptbahnhof", sub: "Hauptbahnhof" }
       ];
 
-      // =====================================================================
-      // VERÖFFENTLICHTE FAHRPLANZEITEN (Soll-Abfahrten)
-      // Hier können Sie jederzeit exakte Zeiten aus den ÖBB-/VOR-Tabellen anpassen.
-      // Format pro Verbindung: { dep: "HH:MM", arr: "HH:MM", lines: ["..."], steps: ["..."] }
-      // =====================================================================
       const SCHEDULES = {
         weekday: {
           "moerbisch_eisenstadt": [
             { dep: "05:14", arr: "05:45", lines: ["Bus 285"], steps: ["05:14 Mörbisch Ödenburgerstr. → 05:45 Eisenstadt Bhf (Bus 285)"] },
+            { dep: "06:14", arr: "06:45", lines: ["Bus 285"], steps: ["06:14 Mörbisch Ödenburgerstr. → 06:45 Eisenstadt Bhf (Bus 285)"] },
+            { dep: "07:14", arr: "07:45", lines: ["Bus 285"], steps: ["07:14 Mörbisch Ödenburgerstr. → 07:45 Eisenstadt Bhf (Bus 285)"] },
+            { dep: "08:14", arr: "08:45", lines: ["Bus 285"], steps: ["08:14 Mörbisch Ödenburgerstr. → 08:45 Eisenstadt Bhf (Bus 285)"] },
 Verwende Code mit Vorsicht.
-{ dep: "06:14", arr: "06:45", lines: ["Bus 285"], steps: ["06:14 Mörbisch Ödenburgerstr. → 06:45 Eisenstadt Bhf (Bus 285)"] },
-{ dep: "07:14", arr: "07:45", lines: ["Bus 285"], steps: ["07:14 Mörbisch Ödenburgerstr. → 07:45 Eisenstadt Bhf (Bus 285)"] },
-{ dep: "08:14", arr: "08:45", lines: ["Bus 285"], steps: ["08:14 Mörbisch Ödenburgerstr. → 08:45 Eisenstadt Bhf (Bus 285)"] },
 { dep: "09:14", arr: "09:45", lines: ["Bus 285"], steps: ["09:14 Mörbisch Ödenburgerstr. → 09:45 Eisenstadt Bhf (Bus 285)"] },
 { dep: "10:14", arr: "10:45", lines: ["Bus 285"], steps: ["10:14 Mörbisch Ödenburgerstr. → 10:45 Eisenstadt Bhf (Bus 285)"] },
 { dep: "11:14", arr: "11:45", lines: ["Bus 285"], steps: ["11:14 Mörbisch Ödenburgerstr. → 11:45 Eisenstadt Bhf (Bus 285)"] },
@@ -172,7 +167,7 @@ Verwende Code mit Vorsicht.
 { dep: "07:10", arr: "07:41", lines: ["Bus 285"], steps: ["07:10 Eisenstadt Bhf → 07:41 Mörbisch Ödenburgerstr. (Bus 285)"] },
 { dep: "08:10", arr: "08:41", lines: ["Bus 285"], steps: ["08:10 Eisenstadt Bhf → 08:41 Mörbisch Ödenburgerstr. (Bus 285)"] },
 { dep: "09:10", arr: "09:41", lines: ["Bus 285"], steps: ["09:10 Eisenstadt Bhf → 09:41 Mörbisch Ödenburgerstr. (Bus 285)"] },
-{ dep: "10:10", arr: "10:41", lines: ["Bus 285"], steps: ["10:10 Eisenstadt Bhf → 09:41 Mörbisch Ödenburgerstr. (Bus 285)"] },
+{ dep: "10:10", arr: "10:41", lines: ["Bus 285"], steps: ["10:10 Eisenstadt Bhf → 10:41 Mörbisch Ödenburgerstr. (Bus 285)"] },
 { dep: "11:10", arr: "11:41", lines: ["Bus 285"], steps: ["11:10 Eisenstadt Bhf → 11:41 Mörbisch Ödenburgerstr. (Bus 285)"] },
 { dep: "12:10", arr: "12:41", lines: ["Bus 285"], steps: ["12:10 Eisenstadt Bhf → 12:41 Mörbisch Ödenburgerstr. (Bus 285)"] },
 { dep: "13:10", arr: "13:41", lines: ["Bus 285"], steps: ["13:10 Eisenstadt Bhf → 13:41 Mörbisch Ödenburgerstr. (Bus 285)"] },
@@ -186,7 +181,6 @@ Verwende Code mit Vorsicht.
 ]
 }
 };
-// Automatischer Takt-Generator für alle übrigen Strecken & Tage (basierend auf ÖBB-Takt 512/731 & Bus 285)
 function generateStandardDay(fromId, toId, dayType) {
 const list = [];
 const isWeekend = dayType !== "weekday";
@@ -194,55 +188,54 @@ const startHour = isWeekend ? 6 : 5;
 const endHour = isWeekend ? 21 : 22;
 for (let h = startHour; h <= endHour; h++) {
 const hh = String(h).padStart(2, "0");
-// Mörbisch <-> Wien (über Eisenstadt & Wulkaprodersdorf)
 if (fromId === "moerbisch" && (toId === "meidling" || toId === "wienhbf")) {
 const arrH = String(h + 1).padStart(2, "0");
 const arrM = toId === "wienhbf" ? "49" : "56";
 list.push({
-dep: ${hh}:14,
-arr: ${arrH}:${arrM},
+dep: hh + ":14",
+arr: arrH + ":" + arrM,
 lines: ["Bus 285", "REX 64", "REX 6"],
 steps: [
-${hh}:14 – ${hh}:45 · Mörbisch → Eisenstadt (Bus 285),
-${hh}:52 – ${arrH}:02 · Eisenstadt → Wulkaprodersdorf (REX 64),
-${arrH}:07 – ${arrH}:${arrM} · Wulkaprodersdorf → ${toId === "wienhbf" ? "Wien Hbf" : "Wien Meidling"} (REX 6)
+hh + ":14 – " + hh + ":45 · Mörbisch → Eisenstadt (Bus 285)",
+hh + ":52 – " + arrH + ":02 · Eisenstadt → Wulkaprodersdorf (REX 64)",
+arrH + ":07 – " + arrH + ":" + arrM + " · Wulkaprodersdorf → " + (toId === "wienhbf" ? "Wien Hbf" : "Wien Meidling") + " (REX 6)"
 ]
 });
 } else if ((fromId === "meidling" || fromId === "wienhbf") && toId === "moerbisch") {
 const depM = fromId === "meidling" ? "04" : "11";
 const arrH = String(h + 1).padStart(2, "0");
 list.push({
-dep: ${hh}:${depM},
-arr: ${arrH}:41,
+dep: hh + ":" + depM,
+arr: arrH + ":41",
 lines: ["REX 6", "REX 64", "Bus 285"],
 steps: [
-${hh}:${depM} – ${hh}:53 · ${fromId === "meidling" ? "Wien Meidling" : "Wien Hbf"} → Wulkaprodersdorf (REX 6),
-${hh}:58 – ${arrH}:07 · Wulkaprodersdorf → Eisenstadt (REX 64),
-${arrH}:10 – ${arrH}:41 · Eisenstadt → Mörbisch (Bus 285)
+hh + ":" + depM + " – " + hh + ":53 · " + (fromId === "meidling" ? "Wien Meidling" : "Wien Hbf") + " → Wulkaprodersdorf (REX 6)",
+hh + ":58 – " + arrH + ":07 · Wulkaprodersdorf → Eisenstadt (REX 64)",
+arrH + ":10 – " + arrH + ":41 · Eisenstadt → Mörbisch (Bus 285)"
 ]
 });
 } else if (fromId === "eisenstadt" && (toId === "meidling" || toId === "wienhbf")) {
 const arrH = String(h + 1).padStart(2, "0");
 const arrM = toId === "wienhbf" ? "49" : "56";
 list.push({
-dep: ${hh}:52,
-arr: ${arrH}:${arrM},
+dep: hh + ":52",
+arr: arrH + ":" + arrM,
 lines: ["REX 64", "REX 6"],
 steps: [
-${hh}:52 – ${arrH}:02 · Eisenstadt → Wulkaprodersdorf (REX 64),
-${arrH}:07 – ${arrH}:${arrM} · Wulkaprodersdorf → ${toId === "wienhbf" ? "Wien Hbf" : "Wien Meidling"} (REX 6)
+hh + ":52 – " + arrH + ":02 · Eisenstadt → Wulkaprodersdorf (REX 64)",
+arrH + ":07 – " + arrH + ":" + arrM + " · Wulkaprodersdorf → " + (toId === "wienhbf" ? "Wien Hbf" : "Wien Meidling") + " (REX 6)"
 ]
 });
 } else if ((fromId === "meidling" || fromId === "wienhbf") && toId === "eisenstadt") {
 const depM = fromId === "meidling" ? "04" : "11";
 const arrH = String(h + 1).padStart(2, "0");
 list.push({
-dep: ${hh}:${depM},
-arr: ${arrH}:07,
+dep: hh + ":" + depM,
+arr: arrH + ":07",
 lines: ["REX 6", "REX 64"],
 steps: [
-${hh}:${depM} – ${hh}:53 · ${fromId === "meidling" ? "Wien Meidling" : "Wien Hbf"} → Wulkaprodersdorf (REX 6),
-${hh}:58 – ${arrH}:07 · Wulkaprodersdorf → Eisenstadt (REX 64)
+hh + ":" + depM + " – " + hh + ":53 · " + (fromId === "meidling" ? "Wien Meidling" : "Wien Hbf") + " → Wulkaprodersdorf (REX 6)",
+hh + ":58 – " + arrH + ":07 · Wulkaprodersdorf → Eisenstadt (REX 64)"
 ]
 });
 } else if ((fromId === "neusiedl" || fromId === "donnerskirchen") && (toId === "meidling" || toId === "wienhbf")) {
@@ -250,29 +243,28 @@ const depM = fromId === "neusiedl" ? "16" : "02";
 const arrM = toId === "wienhbf" ? "54" : "01";
 const arrH = (depM === "16" && toId === "wienhbf") ? hh : String(h + 1).padStart(2, "0");
 list.push({
-dep: ${hh}:${depM},
-arr: ${arrH}:${arrM},
+dep: hh + ":" + depM,
+arr: arrH + ":" + arrM,
 lines: ["REX 64"],
-steps: [${hh}:${depM} – ${arrH}:${arrM} · Direktzug REX 64]
+steps: [hh + ":" + depM + " – " + arrH + ":" + arrM + " · Direktzug REX 64"]
 });
 } else if ((fromId === "meidling" || fromId === "wienhbf") && (toId === "neusiedl" || toId === "donnerskirchen")) {
 const depM = fromId === "meidling" ? "59" : "06";
 const arrM = toId === "neusiedl" ? "44" : "58";
 const arrH = depM === "59" ? String(h + 1).padStart(2, "0") : hh;
 list.push({
-dep: ${hh}:${depM},
-arr: ${arrH}:${arrM},
+dep: hh + ":" + depM,
+arr: arrH + ":" + arrM,
 lines: ["REX 64"],
-steps: [${hh}:${depM} – ${arrH}:${arrM} · Direktzug REX 64]
+steps: [hh + ":" + depM + " – " + arrH + ":" + arrM + " · Direktzug REX 64"]
 });
 } else {
-// Allgemeine Regionalverbindung zwischen den gewählten Stationen
 const arrH = String(h + 1).padStart(2, "0");
 list.push({
-dep: ${hh}:15,
-arr: ${arrH}:05,
+dep: hh + ":15",
+arr: arrH + ":05",
 lines: ["REX 64"],
-steps: [${hh}:15 – ${arrH}:05 · Regelfahrplan (Details siehe VOR Fahrplanbild 512/731)]
+steps: [hh + ":15 – " + arrH + ":05 · Regelfahrplan (VOR Fahrplanbild 512/731)"]
 });
 }
 }
@@ -297,22 +289,24 @@ const swapBtn = document.getElementById("swapBtn");
 const refreshBtn = document.getElementById("refreshBtn");
 const liveClock = document.getElementById("liveClock");
 const selectionHint = document.getElementById("selectionHint");
-function getStation(id) { return STATIONS.find(s => s.id === id); }
+function getStation(id) { return STATIONS.find(function (s) { return s.id === id; }); }
 function pad(n) { return String(n).padStart(2, "0"); }
 function updateClock() {
 const now = new Date();
 liveClock.textContent = pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds()) + " Uhr";
 }
 function timeToMinutes(hhmm) {
-const [h, m] = hhmm.split(":").map(Number);
-return h * 60 + m;
+const parts = hhmm.split(":").map(Number);
+return parts[0] * 60 + parts[1];
 }
 function renderDayTabs() {
-dayButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.day === dayType));
+dayButtons.forEach(function (btn) {
+btn.classList.toggle("active", btn.dataset.day === dayType);
+});
 }
 function renderStations() {
 stationGrid.innerHTML = "";
-STATIONS.forEach(station => {
+STATIONS.forEach(function (station) {
 const btn = document.createElement("button");
 btn.type = "button";
 btn.className = "station-btn";
@@ -321,8 +315,8 @@ if (station.id === endId) btn.classList.add("is-end");
 let badgeHtml = "";
 if (station.id === startId) badgeHtml = 'Start';
 if (station.id === endId) badgeHtml = 'Ziel';
-btn.innerHTML = ${badgeHtml}<span>${station.name}</span><span class="station-sub">${station.sub}</span>;
-btn.addEventListener("click", () => {
+btn.innerHTML = badgeHtml + "" + station.name + "" + station.sub + "";
+btn.addEventListener("click", function () {
 if (station.id === startId) startId = null;
 else if (station.id === endId) endId = null;
 else if (!startId) startId = station.id;
@@ -339,41 +333,57 @@ if (!startId || !endId) {
 connectionList.innerHTML = 'Bitte wähle oben eine Start- und eine Zielstation aus.';
 return;
 }
-const key = ${startId}_${endId};
+const key = startId + "_" + endId;
 const allItems = (SCHEDULES[dayType] && SCHEDULES[dayType][key])
 ? SCHEDULES[dayType][key]
 : generateStandardDay(startId, endId, dayType);
 const now = new Date();
 const nowMins = now.getHours() * 60 + now.getMinutes();
-// Nächste 6 Verbindungen ab der aktuellen Uhrzeit filtern
-let upcoming = allItems.filter(item => timeToMinutes(item.dep) >= nowMins);
+let upcoming = allItems.filter(function (item) {
+return timeToMinutes(item.dep) >= nowMins;
+});
 if (upcoming.length === 0) {
-upcoming = allItems.slice(0, 5); // Falls spät abends: erste Verbindungen des Folgetages zeigen
+upcoming = allItems.slice(0, 5);
 boardSubtitle.textContent = "Keine Abfahrten mehr heute – zeige erste Verbindungen ab Morgen";
 } else {
 const dayNames = { weekday: "Werktag (Mo–Fr)", saturday: "Samstag", sunday: "Sonn- & Feiertag" };
-boardSubtitle.textContent = Nächste veröffentlichte Abfahrten (${dayNames[dayType]});
+boardSubtitle.textContent = "Nächste veröffentlichte Abfahrten (" + dayNames[dayType] + ")";
 }
-upcoming.slice(0, 6).forEach(item => {
+upcoming.slice(0, 6).forEach(function (item) {
 const depM = timeToMinutes(item.dep);
 const arrM = timeToMinutes(item.arr);
 const durM = arrM >= depM ? arrM - depM : (arrM + 1440) - depM;
 const h = Math.floor(durM / 60);
 const m = durM % 60;
-const durText = h > 0 ? ${h} h ${m} Min. : ${m} Min.;
+const durText = h > 0 ? (h + " h " + m + " Min.") : (m + " Min.");
 const diffUntil = depM - nowMins;
 const inText = diffUntil >= 0
-? (diffUntil === 0 ? "Fährt jetzt ab" : in ${diffUntil} Min.)
+? (diffUntil === 0 ? "Fährt jetzt ab" : "in " + diffUntil + " Min.")
 : "Morgen früh";
-const badgesHtml = item.lines.map(l => {
-const cls = l.toLowerCase().includes("bus") ? "bus" : (l.includes("64") ? "rex64" : "");
-return <span class="line-tag ${cls}">${l}</span>;
+const badgesHtml = item.lines.map(function (l) {
+const cls = l.toLowerCase().indexOf("bus") !== -1 ? "bus" : (l.indexOf("64") !== -1 ? "rex64" : "");
+return '' + l + "";
+}).join("");
+const stepsHtml = item.steps.map(function (s) {
+return '' + s + "";
 }).join("");
 const transfers = Math.max(0, item.lines.length - 1);
 const wrapper = document.createElement("div");
 wrapper.className = "conn-wrapper";
-wrapper.innerHTML = <div class="conn-row"> <div class="conn-time">${item.dep}<span class="arrow">→</span>${item.arr}<span class="in-min">${inText}</span></div> <div class="conn-info"> <div class="line-badges">${badgesHtml}</div> <div class="conn-meta">${transfers === 0 ? "Direktverbindung" : transfers + "× Umsteigen"} · Soll-Fahrplan</div> </div> <div class="conn-duration">${durText}<small>Details</small></div> <div class="expand-icon">▼</div> </div> <div class="conn-details"> <div class="timeline"> ${item.steps.map(s =>${s}).join("")} </div> </div> ;
-wrapper.querySelector(".conn-row").addEventListener("click", () => {
+wrapper.innerHTML =
+'' +
+'' + item.dep + '→' + item.arr + '' + inText + "" +
+'' +
+'' + badgesHtml + "" +
+'' + (transfers === 0 ? "Direktverbindung" : transfers + "× Umsteigen") + " · Soll-Fahrplan" +
+"" +
+'' + durText + "Details" +
+'▼' +
+"" +
+'' +
+'' + stepsHtml + "" +
+"";
+wrapper.querySelector(".conn-row").addEventListener("click", function () {
 wrapper.classList.toggle("expanded");
 });
 connectionList.appendChild(wrapper);
@@ -385,8 +395,8 @@ renderStations();
 if (startId && endId) {
 const fromSt = getStation(startId);
 const toSt = getStation(endId);
-routeSummary.innerHTML = <span style="color: var(--start-color);">${fromSt.name}</span> → <span style="color: var(--end-color);">${toSt.name}</span>;
-boardTitle.textContent = ${fromSt.name} → ${toSt.name};
+routeSummary.innerHTML = '' + fromSt.name + ' → ' + toSt.name + "";
+boardTitle.textContent = fromSt.name + " → " + toSt.name;
 selectionHint.textContent = "Soll-Fahrplan aktiv";
 } else {
 routeSummary.textContent = "Wähle zwei Stationen aus";
@@ -394,19 +404,19 @@ boardTitle.textContent = "Keine Strecke gewählt";
 }
 renderConnections();
 }
-dayButtons.forEach(btn => {
-btn.addEventListener("click", () => {
+dayButtons.forEach(function (btn) {
+btn.addEventListener("click", function () {
 dayType = btn.dataset.day;
 updateUI();
 });
 });
-swapBtn.addEventListener("click", () => {
+swapBtn.addEventListener("click", function () {
 const temp = startId;
 startId = endId;
 endId = temp;
 updateUI();
 });
-refreshBtn.addEventListener("click", () => {
+refreshBtn.addEventListener("click", function () {
 updateClock();
 updateUI();
 });
@@ -415,8 +425,3 @@ updateClock();
 updateUI();
 })();
 
-
-
-<FollowUp>
-Wenn Sie mir noch Ihre **Hauptpendlerstrecke** (z. B. Mörbisch ↔ Wien Meidling) nennen, trage ich Ihnen gerne die genauen veröffentlichten Minuten aus den aktuellen **VOR-/ÖBB-Fahrplanbildern 512, 731 und Bus 285** fix ein.
-</FollowUp>
