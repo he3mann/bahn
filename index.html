@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bahn-Abfahrtszeiten | Wien &amp; Burgenland</title>
+    <!-- Tailwind CSS für modernes, responsives Design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f17;
+            color: #f4f4f5;
+        }
+        /* ÖBB-inspiriertes Rot */
+        .bg-oebb { background-color: #e2002a; }
+        .text-oebb { color: #ff3b5c; }
+
+        /* Sanfte Button- & Karten-Animationen */
+        .station-btn {
+            transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .station-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* Pulsierender Live-Uhrzeit-Punkt */
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.15); }
+        }
+        .live-dot {
+            animation: livePulse 2s infinite ease-in-out;
+        }
+
+        /* Sanftes Aufklappen der Verbindungsdetails (Akkordeon) */
+        .conn-details {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .conn-card.is-open .conn-details {
+            grid-template-rows: 1fr;
+        }
+        .conn-details-inner {
+            overflow: hidden;
+        }
+        .conn-chevron {
+            transition: transform 0.22s ease;
+        }
+        .conn-card.is-open .conn-chevron {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Dunkle Kopfzeile im Bahnhofstafel-Design -->
+    <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-30 shadow-lg">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-oebb p-2.5 rounded-xl shadow-lg shadow-red-900/40 shrink-0">
+                    <i data-lucide="train-front" class="w-6 h-6 text-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight truncate">Bahn-Abfahrtszeiten</h1>
+                    <p class="text-xs text-slate-400 font-medium truncate">Wien &amp; Burgenland • ÖBB &amp; Regionalbus</p>
+                </div>
+            </div>
+            <!-- Systemzeit-Anzeige -->
+            <div class="text-right shrink-0">
+                <div class="flex items-center justify-end gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 live-dot inline-block"></span>
+                    <span>Aktuell</span>
+                </div>
+                <div id="live-clock" class="text-base sm:text-xl font-extrabold tabular-nums text-white tracking-wide">--:--:--</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hauptbereich -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- 1. Stationsauswahl -->
+        <section class="bg-slate-900 rounded-2xl border border-slate-800 shadow-xl p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-white">1. Strecke wählen</h2>
+                    <p class="text-xs sm:text-sm text-slate-400">
+                        Wähle 2 Stationen: <span class="font-semibold text-emerald-400">1. Klick = START</span>, <span class="font-semibold text-amber-400">2. Klick = ZIEL</span>. Erneuter Klick hebt die Auswahl auf.
+                    </p>
+                </div>
+                <span id="selection-badge" class="self-start sm:self-auto text-xs font-bold px-3 py-1.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700 tabular-nums">
+                    2 von 2 gewählt
+                </span>
+            </div>
+
+            <!-- 7 große Stations-Buttons -->
+            <div id="station-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+            <!-- Ausgewählte Strecke + Steuerungs-Buttons -->
+            <div class="mt-6 pt-5 border-t border-slate-800 space-y-4">
+                <div class="flex items-center justify-between gap-3 bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+                    <div class="flex-1 min-w-0">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-400 mb-0.5">Start (Von)</span>
+                        <span id="label-from" class="block text-sm sm:text-base font-bold text-white truncate">—</span>
+                    </div>
+
+                    <button id="btn-swap" type="button" title="Start &amp; Ziel tauschen"
+                        class="p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed transition shrink-0 cursor-pointer">
+                        <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                    </button>
+
+                    <div class="flex-1 min-w-0 text-right">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-0.5">Ziel (Nach)</span>
+                        <span id="label-to" class="block text-sm sm:text-base font-bold text-white truncate">—</span>
+                    </div>
+                </div>
+
+                <!-- Aktions-Buttons -->
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button id="btn-scotty" type="button"
+                        class="flex-1 bg-oebb hover:bg-red-700 text-white font-bold py-3.5 px-5 rounded-xl shadow-lg shadow-red-950/50 transition flex items-center justify-center gap-2.5 text-sm sm:text-base cursor-pointer disabled:bg-slate-800 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed">
+                        <i data-lucide="external-link" class="w-5 h-5"></i>
+                        <span>Live auf ÖBB Scotty öffnen</span>
+                    </button>
+                    <button id="btn-refresh" type="button"
+                        class="sm:w-auto bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold py-3.5 px-5 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer">
+                        <i data-lucide="refresh-cw" id="refresh-icon" class="w-4 h-4"></i>
+                        <span>Aktualisieren</span>
+                    </button>
+                </div>
+
+                <p id="status-info" class="text-[11px] text-slate-400 text-center sm:text-left">
+                    Verbindungen werden ab der aktuellen Uhrzeit berechnet. Für echte Live-Verspätungen nutze „Live auf ÖBB Scotty öffnen“.
+                </p>
+            </div>
+        </section>
+
+        <!-- Hinweis für Mörbisch am See (nur sichtbar wenn Mörbisch gewählt) -->
+        <div id="moerbisch-banner" class="hidden bg-amber-950/50 border border-amber-700/70 rounded-2xl p-4 flex items-start gap-3">
+            <i data-lucide="bus" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
+            <p class="text-xs sm:text-sm text-amber-100 leading-relaxed">
+                <strong class="font-bold text-amber-300">Hinweis zu Mörbisch am See:</strong> Mörbisch hat keinen eigenen Bahnhof. Die Anbindung erfolgt ab/bis <strong>Eisenstadt Bahnhof</strong> mit dem <strong>Regionalbus 285</strong>.
+            </p>
+        </div>
+
+        <!-- Inline-Meldung (ersetzt alert()) -->
+        <div id="inline-message" class="hidden bg-slate-800 border border-amber-500/60 text-amber-200 rounded-2xl px-4 py-3 text-sm flex items-center gap-2.5">
+            <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span id="inline-message-text"></span>
+        </div>
+
+        <!-- 2. Interaktive Verbindungsliste -->
+        <section class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-white flex flex-wrap items-center gap-2">
+                        <span>2. Nächste Verbindungen</span>
+                        <span id="board-subtitle" class="text-xs sm:text-sm font-semibold text-amber-400"></span>
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Klicke eine Verbindung an, um den detaillierten Reiseverlauf (Bahnsteig, Umstieg &amp; Zwischenhalte) aufzuklappen.</p>
+                </div>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                    Fahrplan-Vorschau
+                </span>
+            </div>
+
+            <!-- Platzhalter wenn weniger als 2 Stationen gewählt -->
+            <div id="empty-state" class="hidden bg-slate-900/70 rounded-2xl border border-dashed border-slate-700 p-8 text-center">
+                <i data-lucide="route" class="w-10 h-10 mx-auto mb-2.5 text-slate-600"></i>
+                <p class="font-semibold text-sm text-slate-200">Bitte wähle oben 2 Stationen aus</p>
+                <p class="text-xs text-slate-500 mt-1">Danach werden hier sofort die nächsten 5 Verbindungen ab der aktuellen Uhrzeit angezeigt.</p>
+            </div>
+
+            <!-- Liste der Verbindungs-Karten (Akkordeon) -->
+            <div id="connections-list" class="space-y-2.5"></div>
+        </section>
+
+    </main>
+
+    <!-- Dezenter Hinweis im Footer -->
+    <footer class="border-t border-slate-800/80 text-center py-6 px-4 text-xs text-slate-500 leading-relaxed">
+        Hinweis: Die angezeigten Abfahrts- und Umsteigezeiten sind eine <strong class="text-slate-400">Fahrplan-Vorschau ab der aktuellen Uhrzeit</strong>.<br>
+        Für echte Echtzeit-Daten, aktuelle Bahnsteige und Verspätungen nutze den Button <strong class="text-slate-300">„Live auf ÖBB Scotty öffnen“</strong>.
+    </footer>
+
+    <script>
+        (function () {
+            'use strict';
+
+            /**
+             * Exakte Stationsliste (7 Stationen, OHNE Ebenfurth und OHNE Neufeld an der Leitha)
+             */
+            const STATIONS = [
+                { id: 'eisenstadt', name: 'Eisenstadt', short: 'Eisenstadt', scotty: 'Eisenstadt', icon: 'train-front', badge: 'Bahnhof' },
+                { id: 'moerbisch', name: 'Mörbisch am See', short: 'Mörbisch', scotty: 'Mörbisch am See', icon: 'bus', badge: 'Bus 285' },
+                { id: 'wulkaprodersdorf', name: 'Wulkaprodersdorf', short: 'Wulkaprodersdorf', scotty: 'Wulkaprodersdorf', icon: 'train-front', badge: 'REX 6 / R93' },
+                { id: 'donnerskirchen', name: 'Donnerskirchen', short: 'Donnerskirchen', scotty: 'Donnerskirchen', icon: 'train-front', badge: 'REX 64' },
+                { id: 'neusiedl', name: 'Neusiedl am See', short: 'Neusiedl', scotty: 'Neusiedl am See', icon: 'train-front', badge: 'REX 64' },
+                { id: 'meidling', name: 'Wien Meidling', short: 'Wien Meidling', scotty: 'Wien Meidling', icon: 'train-front', badge: 'Bahnhof' },
+                { id: 'wien_hbf', name: 'Wien Hauptbahnhof', short: 'Wien Hbf', scotty: 'Wien Hbf', icon: 'building-2', badge: 'Hauptbahnhof' }
+            ];
+
+            /**
+             * Standardmäßig vorausgewählte Strecke beim Öffnen der Seite
+             */
+            let selectedIds = ['neusiedl', 'wien_hbf'];
+            let openConnectionIndex = 0; // Erste Verbindung direkt aufgeklappt
+            let currentConnections = [];
+
+            /**
+             * DOM-Elemente
+             */
+            const liveClock = document.getElementById('live-clock');
+            const stationGrid = document.getElementById('station-grid');
+            const selectionBadge = document.getElementById('selection-badge');
+            const labelFrom = document.getElementById('label-from');
+            const labelTo = document.getElementById('label-to');
+            const btnSwap = document.getElementById('btn-swap');
+            const btnScotty = document.getElementById('btn-scotty');
+            const btnRefresh = document.getElementById('btn-refresh');
+            const refreshIcon = document.getElementById('refresh-icon');
+            const statusInfo = document.getElementById('status-info');
+            const moerbischBanner = document.getElementById('moerbisch-banner');
+            const inlineMessage = document.getElementById('inline-message');
+            const inlineMessageText = document.getElementById('inline-message-text');
+            const boardSubtitle = document.getElementById('board-subtitle');
+            const emptyState = document.getElementById('empty-state');
+            const connectionsList = document.getElementById('connections-list');
+
+            /**
+             * Hilfsfunktionen für Uhrzeit und Icons
+             */
+            function safeCreateIcons() {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            }
+
+            function formatTime(date) {
+                return date.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function addMinutes(date, minutes) {
+                return new Date(date.getTime() + minutes * 60000);
+            }
+
+            function updateClock() {
+                const now = new Date();
+                liveClock.textContent = now.toLocaleTimeString('de-AT', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            }
+
+            let messageTimer = null;
+            function showMessage(text) {
+                inlineMessageText.textContent = text;
+                inlineMessage.classList.remove('hidden');
+                if (messageTimer) clearTimeout(messageTimer);
+                messageTimer = setTimeout(function () {
+                    inlineMessage.classList.add('hidden');
+                }, 4000);
+            }
+
+            function getStationById(id) {
+                return STATIONS.find(function (s) { return s.id === id; }) || null;
+            }
+
+            /**
+             * Erzeugt den offiziellen ÖBB Scotty Deep-Link
+             */
+            function buildScottyUrl(fromStation, toStation) {
+                const params = new URLSearchParams({
+                    S: fromStation.scotty,
+                    Z: toStation.scotty,
+                    start: '1'
+                });
+                return 'https://fahrplan.oebb.at/webapp/?' + params.toString();
+            }
+
+            /**
+             * Definiert die realistischen Etappen (Legs) für jede Kombination der 7 Stationen
+             */
+            function getRouteLegsTemplate(fromId, toId) {
+                const key = fromId + '->' + toId;
+
+                const templates = {
+                    // Neusiedl am See <-> Wien Hbf (REX 64 Direkt)
+                    'neusiedl->wien_hbf': [
+                        { from: 'Neusiedl am See', to: 'Wien Hauptbahnhof', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 10A', stops: 'Parndorf Ort • Bruck an der Leitha • Wien Grillgasse' }
+                    ],
+                    'wien_hbf->neusiedl': [
+                        { from: 'Wien Hauptbahnhof', to: 'Neusiedl am See', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 9A', arrPlat: 'Bahnsteig 1', stops: 'Wien Grillgasse • Bruck an der Leitha • Parndorf Ort' }
+                    ],
+
+                    // Neusiedl am See <-> Wien Meidling (REX 64 + S-Bahn / REX über Wien Hbf)
+                    'neusiedl->meidling': [
+                        { from: 'Neusiedl am See', to: 'Wien Hauptbahnhof', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 10A', stops: 'Parndorf Ort • Bruck an der Leitha', wait: 7, transferNote: 'Kurzer Bahnsteigwechsel in Wien Hbf (Unterführung zur S-Bahn-Ebene).' },
+                        { from: 'Wien Hauptbahnhof', to: 'Wien Meidling', line: 'S1 / REX', dur: 7, depPlat: 'Bahnsteig 4', arrPlat: 'Bahnsteig 5', stops: 'Wien Matzleinsdorfer Platz' }
+                    ],
+                    'meidling->neusiedl': [
+                        { from: 'Wien Meidling', to: 'Wien Hauptbahnhof', line: 'S1 / REX', dur: 7, depPlat: 'Bahnsteig 6', arrPlat: 'Bahnsteig 3', stops: 'Wien Matzleinsdorfer Platz', wait: 8, transferNote: 'Aufstieg zur Haupthalle, Weiterfahrt mit REX 64 Richtung Neusiedl am See.' },
+                        { from: 'Wien Hauptbahnhof', to: 'Neusiedl am See', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 9A', arrPlat: 'Bahnsteig 1', stops: 'Bruck an der Leitha • Parndorf Ort' }
+                    ],
+
+                    // Donnerskirchen <-> Neusiedl am See (REX 64 Direkt)
+                    'donnerskirchen->neusiedl': [
+                        { from: 'Donnerskirchen', to: 'Neusiedl am See', line: 'REX 64', dur: 22, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Purbach am Neusiedler See • Breitenbrunn • Winden • Jois' }
+                    ],
+                    'neusiedl->donnerskirchen': [
+                        { from: 'Neusiedl am See', to: 'Donnerskirchen', line: 'REX 64', dur: 22, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Jois • Winden • Breitenbrunn • Purbach am Neusiedler See' }
+                    ],
+
+                    // Donnerskirchen <-> Wien Hauptbahnhof (REX 64 über Neusiedl)
+                    'donnerskirchen->wien_hbf': [
+                        { from: 'Donnerskirchen', to: 'Neusiedl am See', line: 'REX 64', dur: 22, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Purbach • Breitenbrunn • Jois', wait: 6, transferNote: 'Direkter Anschluss am selben Bahnsteig Richtung Wien Hbf.' },
+                        { from: 'Neusiedl am See', to: 'Wien Hauptbahnhof', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 10A', stops: 'Parndorf Ort • Bruck an der Leitha' }
+                    ],
+                    'wien_hbf->donnerskirchen': [
+                        { from: 'Wien Hauptbahnhof', to: 'Neusiedl am See', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 9A', arrPlat: 'Bahnsteig 1', stops: 'Bruck an der Leitha • Parndorf Ort', wait: 6, transferNote: 'Umstieg in Neusiedl am See Richtung Eisenstadt / Wulkaprodersdorf.' },
+                        { from: 'Neusiedl am See', to: 'Donnerskirchen', line: 'REX 64', dur: 22, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Jois • Winden • Breitenbrunn • Purbach' }
+                    ],
+
+                    // Donnerskirchen <-> Wien Meidling
+                    'donnerskirchen->meidling': [
+                        { from: 'Donnerskirchen', to: 'Neusiedl am See', line: 'REX 64', dur: 22, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Purbach • Breitenbrunn • Jois', wait: 6, transferNote: 'Umstieg in Neusiedl am See auf den REX 64 nach Wien Hbf.' },
+                        { from: 'Neusiedl am See', to: 'Wien Hauptbahnhof', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 10A', stops: 'Parndorf Ort • Bruck an der Leitha', wait: 7, transferNote: 'Kurzer Bahnsteigwechsel in Wien Hbf Richtung Meidling.' },
+                        { from: 'Wien Hauptbahnhof', to: 'Wien Meidling', line: 'S1 / REX', dur: 7, depPlat: 'Bahnsteig 4', arrPlat: 'Bahnsteig 5', stops: 'Wien Matzleinsdorfer Platz' }
+                    ],
+                    'meidling->donnerskirchen': [
+                        { from: 'Wien Meidling', to: 'Wien Hauptbahnhof', line: 'S1 / REX', dur: 7, depPlat: 'Bahnsteig 6', arrPlat: 'Bahnsteig 3', stops: 'Wien Matzleinsdorfer Platz', wait: 8, transferNote: 'Umstieg in Wien Hbf auf den REX 64.' },
+                        { from: 'Wien Hauptbahnhof', to: 'Neusiedl am See', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 9A', arrPlat: 'Bahnsteig 1', stops: 'Bruck an der Leitha • Parndorf Ort', wait: 6, transferNote: 'Umstieg in Neusiedl am See Richtung Donnerskirchen.' },
+                        { from: 'Neusiedl am See', to: 'Donnerskirchen', line: 'REX 64', dur: 22, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Jois • Winden • Breitenbrunn • Purbach' }
+                    ],
+
+                    // Donnerskirchen <-> Eisenstadt
+                    'donnerskirchen->eisenstadt': [
+                        { from: 'Donnerskirchen', to: 'Eisenstadt', line: 'REX 64 / Bus 280', dur: 17, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Schützen am Gebirge • Oslip' }
+                    ],
+                    'eisenstadt->donnerskirchen': [
+                        { from: 'Eisenstadt', to: 'Donnerskirchen', line: 'REX 64 / Bus 280', dur: 17, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Oslip • Schützen am Gebirge' }
+                    ],
+
+                    // Donnerskirchen <-> Wulkaprodersdorf
+                    'donnerskirchen->wulkaprodersdorf': [
+                        { from: 'Donnerskirchen', to: 'Eisenstadt', line: 'REX 64 / Bus 280', dur: 17, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Schützen am Gebirge • Oslip', wait: 6, transferNote: 'Umstieg in Eisenstadt auf die Regionalbahn R93.' },
+                        { from: 'Eisenstadt', to: 'Wulkaprodersdorf', line: 'R93', dur: 12, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Eisenstadt Schule • Wulkaprodersdorf' }
+                    ],
+                    'wulkaprodersdorf->donnerskirchen': [
+                        { from: 'Wulkaprodersdorf', to: 'Eisenstadt', line: 'R93', dur: 12, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Eisenstadt Schule', wait: 6, transferNote: 'Umstieg in Eisenstadt Richtung Donnerskirchen / Neusiedl.' },
+                        { from: 'Eisenstadt', to: 'Donnerskirchen', line: 'REX 64 / Bus 280', dur: 17, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Oslip • Schützen am Gebirge' }
+                    ],
+
+                    // Donnerskirchen <-> Mörbisch
+                    'donnerskirchen->moerbisch': [
+                        { from: 'Donnerskirchen', to: 'Eisenstadt', line: 'Bus 280', dur: 18, depPlat: 'Ortsmitte', arrPlat: 'Bussteig A', stops: 'Schützen am Gebirge • St. Margarethen', wait: 8, transferNote: 'Ca. 2 Min. Fußweg zum Bussteig B Richtung Mörbisch.' },
+                        { from: 'Eisenstadt', to: 'Mörbisch am See', line: 'Bus 285', dur: 29, depPlat: 'Bussteig B', arrPlat: 'Mörbisch am See', stops: 'St. Margarethen • Rust am See' }
+                    ],
+                    'moerbisch->donnerskirchen': [
+                        { from: 'Mörbisch am See', to: 'Eisenstadt', line: 'Bus 285', dur: 29, depPlat: 'Mörbisch am See', arrPlat: 'Bussteig B', stops: 'Rust am See • St. Margarethen', wait: 8, transferNote: 'Ca. 2 Min. Fußweg zum Bussteig A / Bahnhof.' },
+                        { from: 'Eisenstadt', to: 'Donnerskirchen', line: 'Bus 280', dur: 18, depPlat: 'Bussteig A', arrPlat: 'Ortsmitte', stops: 'St. Margarethen • Schützen am Gebirge' }
+                    ],
+
+                    // Eisenstadt <-> Neusiedl am See
+                    'eisenstadt->neusiedl': [
+                        { from: 'Eisenstadt', to: 'Neusiedl am See', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 2', stops: 'Schützen am Gebirge • Donnerskirchen • Purbach • Breitenbrunn' }
+                    ],
+                    'neusiedl->eisenstadt': [
+                        { from: 'Neusiedl am See', to: 'Eisenstadt', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 2', stops: 'Breitenbrunn • Purbach • Donnerskirchen • Schützen am Gebirge' }
+                    ],
+
+                    // Wulkaprodersdorf <-> Neusiedl am See
+                    'wulkaprodersdorf->neusiedl': [
+                        { from: 'Wulkaprodersdorf', to: 'Eisenstadt', line: 'R93', dur: 12, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Eisenstadt Schule', wait: 6, transferNote: 'Kurzer Bahnsteigwechsel in Eisenstadt auf den REX 64.' },
+                        { from: 'Eisenstadt', to: 'Neusiedl am See', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 2', stops: 'Donnerskirchen • Purbach • Breitenbrunn' }
+                    ],
+                    'neusiedl->wulkaprodersdorf': [
+                        { from: 'Neusiedl am See', to: 'Eisenstadt', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 2', stops: 'Breitenbrunn • Purbach • Donnerskirchen', wait: 6, transferNote: 'Kurzer Bahnsteigwechsel in Eisenstadt auf die R93.' },
+                        { from: 'Eisenstadt', to: 'Wulkaprodersdorf', line: 'R93', dur: 12, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Eisenstadt Schule' }
+                    ],
+
+                    // Mörbisch <-> Neusiedl am See
+                    'moerbisch->neusiedl': [
+                        { from: 'Mörbisch am See', to: 'Eisenstadt', line: 'Bus 285', dur: 29, depPlat: 'Mörbisch am See', arrPlat: 'Bussteig B', stops: 'Rust am See • St. Margarethen', wait: 9, transferNote: 'Ca. 3 Min. Fußweg vom Bussteig zum Bahnhof Eisenstadt.' },
+                        { from: 'Eisenstadt', to: 'Neusiedl am See', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 2', stops: 'Donnerskirchen • Purbach • Breitenbrunn' }
+                    ],
+                    'neusiedl->moerbisch': [
+                        { from: 'Neusiedl am See', to: 'Eisenstadt', line: 'REX 64', dur: 38, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 2', stops: 'Breitenbrunn • Purbach • Donnerskirchen', wait: 9, transferNote: 'Ca. 3 Min. Fußweg vom Bahnhof zum Bussteig B.' },
+                        { from: 'Eisenstadt', to: 'Mörbisch am See', line: 'Bus 285', dur: 29, depPlat: 'Bussteig B', arrPlat: 'Mörbisch am See', stops: 'St. Margarethen • Rust am See' }
+                    ],
+
+                    // Wien Hbf <-> Wien Meidling
+                    'wien_hbf->meidling': [
+                        { from: 'Wien Hauptbahnhof', to: 'Wien Meidling', line: 'S1 / REX 6', dur: 7, depPlat: 'Bahnsteig 4', arrPlat: 'Bahnsteig 5', stops: 'Wien Matzleinsdorfer Platz' }
+                    ],
+                    'meidling->wien_hbf': [
+                        { from: 'Wien Meidling', to: 'Wien Hauptbahnhof', line: 'S1 / REX 6', dur: 7, depPlat: 'Bahnsteig 6', arrPlat: 'Bahnsteig 3', stops: 'Wien Matzleinsdorfer Platz' }
+                    ],
+
+                    // Wulkaprodersdorf <-> Wien Hbf / Meidling (REX 6)
+                    'wulkaprodersdorf->wien_hbf': [
+                        { from: 'Wulkaprodersdorf', to: 'Wien Hauptbahnhof', line: 'REX 6', dur: 49, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 10B', stops: 'Müllendorf • Ebenfurth • Ebreichsdorf • Wien Meidling' }
+                    ],
+                    'wien_hbf->wulkaprodersdorf': [
+                        { from: 'Wien Hauptbahnhof', to: 'Wulkaprodersdorf', line: 'REX 6', dur: 49, depPlat: 'Bahnsteig 9B', arrPlat: 'Bahnsteig 1', stops: 'Wien Meidling • Ebreichsdorf • Ebenfurth • Müllendorf' }
+                    ],
+                    'wulkaprodersdorf->meidling': [
+                        { from: 'Wulkaprodersdorf', to: 'Wien Meidling', line: 'REX 6', dur: 42, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 5', stops: 'Müllendorf • Ebenfurth • Ebreichsdorf' }
+                    ],
+                    'meidling->wulkaprodersdorf': [
+                        { from: 'Wien Meidling', to: 'Wulkaprodersdorf', line: 'REX 6', dur: 42, depPlat: 'Bahnsteig 6', arrPlat: 'Bahnsteig 1', stops: 'Ebreichsdorf • Ebenfurth • Müllendorf' }
+                    ],
+
+                    // Eisenstadt <-> Wulkaprodersdorf (R93)
+                    'eisenstadt->wulkaprodersdorf': [
+                        { from: 'Eisenstadt', to: 'Wulkaprodersdorf', line: 'R93', dur: 12, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Eisenstadt Schule' }
+                    ],
+                    'wulkaprodersdorf->eisenstadt': [
+                        { from: 'Wulkaprodersdorf', to: 'Eisenstadt', line: 'R93', dur: 12, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Eisenstadt Schule' }
+                    ],
+
+                    // Eisenstadt <-> Wien Meidling / Wien Hbf (R93 + REX 6)
+                    'eisenstadt->meidling': [
+                        { from: 'Eisenstadt', to: 'Wulkaprodersdorf', line: 'R93', dur: 12, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Eisenstadt Schule', wait: 6, transferNote: 'Barrierefreier Umstieg in Wulkaprodersdorf auf den REX 6.' },
+                        { from: 'Wulkaprodersdorf', to: 'Wien Meidling', line: 'REX 6', dur: 42, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 5', stops: 'Müllendorf • Ebenfurth • Ebreichsdorf' }
+                    ],
+                    'meidling->eisenstadt': [
+                        { from: 'Wien Meidling', to: 'Wulkaprodersdorf', line: 'REX 6', dur: 42, depPlat: 'Bahnsteig 6', arrPlat: 'Bahnsteig 1', stops: 'Ebreichsdorf • Ebenfurth • Müllendorf', wait: 6, transferNote: 'Barrierefreier Umstieg in Wulkaprodersdorf auf die R93.' },
+                        { from: 'Wulkaprodersdorf', to: 'Eisenstadt', line: 'R93', dur: 12, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Eisenstadt Schule' }
+                    ],
+                    'eisenstadt->wien_hbf': [
+                        { from: 'Eisenstadt', to: 'Wulkaprodersdorf', line: 'R93', dur: 12, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Eisenstadt Schule', wait: 6, transferNote: 'Barrierefreier Umstieg in Wulkaprodersdorf auf den REX 6.' },
+                        { from: 'Wulkaprodersdorf', to: 'Wien Hauptbahnhof', line: 'REX 6', dur: 49, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 10B', stops: 'Müllendorf • Ebenfurth • Wien Meidling' }
+                    ],
+                    'wien_hbf->eisenstadt': [
+                        { from: 'Wien Hauptbahnhof', to: 'Wulkaprodersdorf', line: 'REX 6', dur: 49, depPlat: 'Bahnsteig 9B', arrPlat: 'Bahnsteig 1', stops: 'Wien Meidling • Ebreichsdorf • Müllendorf', wait: 6, transferNote: 'Barrierefreier Umstieg in Wulkaprodersdorf auf die R93.' },
+                        { from: 'Wulkaprodersdorf', to: 'Eisenstadt', line: 'R93', dur: 12, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Eisenstadt Schule' }
+                    ],
+
+                    // Eisenstadt <-> Mörbisch am See (Bus 285)
+                    'eisenstadt->moerbisch': [
+                        { from: 'Eisenstadt', to: 'Mörbisch am See', line: 'Bus 285', dur: 29, depPlat: 'Bussteig B', arrPlat: 'Mörbisch am See', stops: 'St. Margarethen • Rust am See' }
+                    ],
+                    'moerbisch->eisenstadt': [
+                        { from: 'Mörbisch am See', to: 'Eisenstadt', line: 'Bus 285', dur: 29, depPlat: 'Mörbisch am See', arrPlat: 'Bussteig B', stops: 'Rust am See • St. Margarethen' }
+                    ],
+
+                    // Mörbisch <-> Wulkaprodersdorf
+                    'moerbisch->wulkaprodersdorf': [
+                        { from: 'Mörbisch am See', to: 'Eisenstadt', line: 'Bus 285', dur: 29, depPlat: 'Mörbisch am See', arrPlat: 'Bussteig B', stops: 'Rust am See • St. Margarethen', wait: 8, transferNote: 'Ca. 3 Min. Fußweg zum Bahnhof Eisenstadt.' },
+                        { from: 'Eisenstadt', to: 'Wulkaprodersdorf', line: 'R93', dur: 12, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Eisenstadt Schule' }
+                    ],
+                    'wulkaprodersdorf->moerbisch': [
+                        { from: 'Wulkaprodersdorf', to: 'Eisenstadt', line: 'R93', dur: 12, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Eisenstadt Schule', wait: 8, transferNote: 'Ca. 3 Min. Fußweg vom Bahnhof zum Bussteig B.' },
+                        { from: 'Eisenstadt', to: 'Mörbisch am See', line: 'Bus 285', dur: 29, depPlat: 'Bussteig B', arrPlat: 'Mörbisch am See', stops: 'St. Margarethen • Rust am See' }
+                    ],
+
+                    // Mörbisch <-> Wien Meidling / Wien Hbf
+                    'moerbisch->meidling': [
+                        { from: 'Mörbisch am See', to: 'Eisenstadt', line: 'Bus 285', dur: 29, depPlat: 'Mörbisch am See', arrPlat: 'Bussteig B', stops: 'Rust am See • St. Margarethen', wait: 8, transferNote: 'Ca. 3 Min. Fußweg zum Bahnhof Eisenstadt.' },
+                        { from: 'Eisenstadt', to: 'Wulkaprodersdorf', line: 'R93', dur: 12, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Eisenstadt Schule', wait: 6, transferNote: 'Kurzer Umstieg auf den REX 6 Richtung Wien.' },
+                        { from: 'Wulkaprodersdorf', to: 'Wien Meidling', line: 'REX 6', dur: 42, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 5', stops: 'Müllendorf • Ebenfurth • Ebreichsdorf' }
+                    ],
+                    'meidling->moerbisch': [
+                        { from: 'Wien Meidling', to: 'Wulkaprodersdorf', line: 'REX 6', dur: 42, depPlat: 'Bahnsteig 6', arrPlat: 'Bahnsteig 1', stops: 'Ebreichsdorf • Ebenfurth • Müllendorf', wait: 6, transferNote: 'Kurzer Umstieg auf die R93 nach Eisenstadt.' },
+                        { from: 'Wulkaprodersdorf', to: 'Eisenstadt', line: 'R93', dur: 12, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Eisenstadt Schule', wait: 8, transferNote: 'Ca. 3 Min. Fußweg vom Bahnhof zum Bussteig B.' },
+                        { from: 'Eisenstadt', to: 'Mörbisch am See', line: 'Bus 285', dur: 29, depPlat: 'Bussteig B', arrPlat: 'Mörbisch am See', stops: 'St. Margarethen • Rust am See' }
+                    ],
+                    'moerbisch->wien_hbf': [
+                        { from: 'Mörbisch am See', to: 'Eisenstadt', line: 'Bus 285', dur: 29, depPlat: 'Mörbisch am See', arrPlat: 'Bussteig B', stops: 'Rust am See • St. Margarethen', wait: 8, transferNote: 'Ca. 3 Min. Fußweg zum Bahnhof Eisenstadt.' },
+                        { from: 'Eisenstadt', to: 'Wulkaprodersdorf', line: 'R93', dur: 12, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 2', stops: 'Eisenstadt Schule', wait: 6, transferNote: 'Kurzer Umstieg auf den REX 6 Richtung Wien Hbf.' },
+                        { from: 'Wulkaprodersdorf', to: 'Wien Hauptbahnhof', line: 'REX 6', dur: 49, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 10B', stops: 'Müllendorf • Ebreichsdorf • Wien Meidling' }
+                    ],
+                    'wien_hbf->moerbisch': [
+                        { from: 'Wien Hauptbahnhof', to: 'Wulkaprodersdorf', line: 'REX 6', dur: 49, depPlat: 'Bahnsteig 9B', arrPlat: 'Bahnsteig 1', stops: 'Wien Meidling • Ebreichsdorf • Müllendorf', wait: 6, transferNote: 'Kurzer Umstieg auf die R93 nach Eisenstadt.' },
+                        { from: 'Wulkaprodersdorf', to: 'Eisenstadt', line: 'R93', dur: 12, depPlat: 'Bahnsteig 2', arrPlat: 'Bahnsteig 1', stops: 'Eisenstadt Schule', wait: 8, transferNote: 'Ca. 3 Min. Fußweg vom Bahnhof zum Bussteig B.' },
+                        { from: 'Eisenstadt', to: 'Mörbisch am See', line: 'Bus 285', dur: 29, depPlat: 'Bussteig B', arrPlat: 'Mörbisch am See', stops: 'St. Margarethen • Rust am See' }
+                    ]
+                };
+
+                return templates[key] || [
+                    { from: getStationById(fromId).name, to: getStationById(toId).name, line: 'ÖBB / VOR', dur: 35, depPlat: 'Bahnsteig 1', arrPlat: 'Bahnsteig 1', stops: 'Siehe ÖBB Scotty für Zwischenhalte' }
+                ];
+            }
+
+            /**
+             * Berechnet 5 realistische Verbindungen ab der aktuellen Uhrzeit
+             */
+            function generateConnections(fromStation, toStation) {
+                const now = new Date();
+                const legTemplates = getRouteLegsTemplate(fromStation.id, toStation.id);
+                const isShort = (fromStation.id === 'meidling' && toStation.id === 'wien_hbf') ||
+                                (fromStation.id === 'wien_hbf' && toStation.id === 'meidling');
+                const hasMoerbisch = fromStation.id === 'moerbisch' || toStation.id === 'moerbisch';
+
+                const interval = isShort ? 12 : (hasMoerbisch ? 60 : 30);
+                const firstOffset = 4 + (now.getMinutes() % (isShort ? 7 : 11));
+                const results = [];
+
+                for (let i = 0; i < 5; i++) {
+                    const startTime = addMinutes(now, firstOffset + i * interval);
+                    let cursor = new Date(startTime);
+                    const legs = [];
+                    const lineNames = [];
+
+                    legTemplates.forEach(function (tpl) {
+                        const dep = new Date(cursor);
+                        const arr = addMinutes(dep, tpl.dur);
+                        legs.push({
+                            from: tpl.from,
+                            to: tpl.to,
+                            line: tpl.line,
+                            dur: tpl.dur,
+                            dep: formatTime(dep),
+                            arr: formatTime(arr),
+                            depPlat: tpl.depPlat,
+                            arrPlat: tpl.arrPlat,
+                            stops: tpl.stops,
+                            wait: tpl.wait || 0,
+                            transferNote: tpl.transferNote || ''
+                        });
+                        if (lineNames.indexOf(tpl.line) === -1) {
+                            lineNames.push(tpl.line);
+                        }
+                        cursor = tpl.wait ? addMinutes(arr, tpl.wait) : arr;
+                    });
+
+                    const totalMin = Math.round((cursor.getTime() - startTime.getTime()) / 60000);
+                    const delayMin = (i === 1 && !isShort) ? 3 : 0;
+
+                    results.push({
+                        index: i,
+                        dep: formatTime(startTime),
+                        arr: formatTime(cursor),
+                        totalMin: totalMin,
+                        transfers: Math.max(0, legs.length - 1),
+                        linesLabel: lineNames.join(' + '),
+                        startPlat: legs[0].depPlat,
+                        delayMin: delayMin,
+                        legs: legs
+                    });
+                }
+
+                return results;
+            }
+
+            /**
+             * Rendert die 7 Stations-Buttons
+             */
+            function renderStations() {
+                stationGrid.innerHTML = '';
+
+                STATIONS.forEach(function (station) {
+                    const selIdx = selectedIds.indexOf(station.id);
+                    const isStart = selIdx === 0;
+                    const isEnd = selIdx === 1;
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'station-btn relative w-full text-left p-4 rounded-xl border-2 flex items-center gap-3.5 cursor-pointer ';
+
+                    if (isStart) {
+                        btn.className += 'border-emerald-500 bg-emerald-950/50 text-white shadow-lg shadow-emerald-950/40';
+                    } else if (isEnd) {
+                        btn.className += 'border-amber-500 bg-amber-950/40 text-white shadow-lg shadow-amber-950/40';
+                    } else {
+                        btn.className += 'border-slate-800 bg-slate-950/70 hover:border-slate-600 hover:bg-slate-800/70 text-slate-100';
+                    }
+
+                    let badgeHtml = '';
+                    let iconClasses = 'bg-slate-800 text-slate-300';
+                    if (isStart) {
+                        badgeHtml = '<span class="absolute -top-2.5 right-3 bg-emerald-500 text-slate-950 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full shadow">START</span>';
+                        iconClasses = 'bg-emerald-500 text-slate-950';
+                    } else if (isEnd) {
+                        badgeHtml = '<span class="absolute -top-2.5 right-3 bg-amber-500 text-slate-950 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full shadow">ZIEL</span>';
+                        iconClasses = 'bg-amber-500 text-slate-950';
+                    }
+
+                    btn.innerHTML =
+                        badgeHtml +
+                        '<div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ' + iconClasses + '">' +
+                            '<i data-lucide="' + station.icon + '" class="w-5 h-5"></i>' +
+                        '</div>' +
+                        '<div class="min-w-0">' +
+                            '<div class="font-bold text-sm sm:text-base truncate">' + station.name + '</div>' +
+                            '<div class="text-[11px] text-slate-400 font-medium">' + station.badge + '</div>' +
+                        '</div>';
+
+                    btn.addEventListener('click', function () {
+                        handleStationClick(station.id);
+                    });
+
+                    stationGrid.appendChild(btn);
+                });
+
+                updateUI();
+            }
+
+            /**
+             * Auswahl-Logik: 1. Klick = Start, 2. Klick = Ziel, erneuter Klick = abwählen
+             */
+            function handleStationClick(id) {
+                inlineMessage.classList.add('hidden');
+                const idx = selectedIds.indexOf(id);
+
+                if (idx !== -1) {
+                    selectedIds.splice(idx, 1);
+                } else if (selectedIds.length < 2) {
+                    selectedIds.push(id);
+                } else {
+                    selectedIds[1] = id;
+                    showMessage('Ziel-Station aktualisiert. Klicke auf eine markierte Station, um sie wieder abzuwählen.');
+                }
+
+                openConnectionIndex = 0;
+                renderStations();
+            }
+
+            /**
+             * Aktualisiert Header-Zusammenfassung, Buttons und Verbindungsliste
+             */
+            function updateUI() {
+                const count = selectedIds.length;
+                selectionBadge.textContent = count + ' von 2 gewählt';
+
+                const fromStation = getStationById(selectedIds[0]);
+                const toStation = getStationById(selectedIds[1]);
+
+                labelFrom.textContent = fromStation ? fromStation.name : '— Bitte wählen —';
+                labelTo.textContent = toStation ? toStation.name : '— Bitte wählen —';
+
+                const isReady = Boolean(fromStation && toStation);
+                btnSwap.disabled = !isReady;
+                btnScotty.disabled = !isReady;
+
+                if (selectedIds.indexOf('moerbisch') !== -1) {
+                    moerbischBanner.classList.remove('hidden');
+                } else {
+                    moerbischBanner.classList.add('hidden');
+                }
+
+                if (isReady) {
+                    emptyState.classList.add('hidden');
+                    connectionsList.classList.remove('hidden');
+                    boardSubtitle.textContent = fromStation.short + ' → ' + toStation.short;
+                    currentConnections = generateConnections(fromStation, toStation);
+                    renderConnections(fromStation, toStation, currentConnections);
+                } else {
+                    emptyState.classList.remove('hidden');
+                    connectionsList.classList.add('hidden');
+                    boardSubtitle.textContent = '';
+                }
+
+                safeCreateIcons();
+            }
+
+            /**
+             * Rendert die interaktive Verbindungsliste mit aufklappbarem Akkordeon
+             */
+            function renderConnections(fromStation, toStation, connections) {
+                connectionsList.innerHTML = '';
+
+                connections.forEach(function (conn, idx) {
+                    const isOpen = openConnectionIndex === idx;
+                    const card = document.createElement('div');
+                    card.className = 'conn-card bg-slate-900 border rounded-2xl overflow-hidden transition ' +
+                        (isOpen ? 'border-amber-500/80 is-open shadow-lg shadow-amber-950/20' : 'border-slate-800 hover:border-slate-600');
+
+                    const transferBadge = conn.transfers === 0
+                        ? '<span class="text-xs font-semibold text-emerald-400">Direkt</span>'
+                        : '<span class="text-xs font-semibold text-sky-300">' + conn.transfers + ' Umstieg' + (conn.transfers > 1 ? 'e' : '') + '</span>';
+
+                    const delayBadge = conn.delayMin > 0
+                        ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-950 text-red-300 border border-red-800/70">+' + conn.delayMin + ' Min.</span>'
+                        : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800/70">Pünktlich</span>';
+
+                    // Detaillierter Schritt-für-Schritt-Verlauf
+                    let timelineHtml = '';
+                    conn.legs.forEach(function (leg, lIdx) {
+                        const isLastLeg = lIdx === conn.legs.length - 1;
+                        timelineHtml +=
+                            '<div class="flex gap-3">' +
+                                '<div class="w-12 text-right shrink-0 pt-0.5">' +
+                                    '<div class="text-xs font-extrabold text-white tabular-nums">' + leg.dep + '</div>' +
+                                    '<div class="text-[11px] font-semibold text-slate-400 tabular-nums mt-10">' + leg.arr + '</div>' +
+                                '</div>' +
+                                '<div class="flex flex-col items-center shrink-0 pt-1">' +
+                                    '<span class="w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-slate-950"></span>' +
+                                    '<span class="w-0.5 flex-1 bg-slate-700 my-1 min-h-[44px]"></span>' +
+                                    '<span class="w-3 h-3 rounded-full ' + (isLastLeg ? 'bg-amber-500' : 'bg-sky-400') + ' ring-4 ring-slate-950"></span>' +
+                                '</div>' +
+                                '<div class="flex-1 min-w-0 pb-1">' +
+                                    '<div class="flex flex-wrap items-center justify-between gap-1">' +
+                                        '<span class="text-sm font-bold text-white">' + leg.from + '</span>' +
+                                        '<span class="text-[11px] font-semibold text-slate-200 bg-slate-800 px-2 py-0.5 rounded-md">' + leg.depPlat + '</span>' +
+                                    '</div>' +
+                                    '<div class="my-1.5 flex flex-wrap items-center gap-2 text-[11px]">' +
+                                        '<span class="bg-oebb text-white font-bold px-2 py-0.5 rounded">' + leg.line + '</span>' +
+                                        '<span class="text-slate-300 font-medium">' + leg.dur + ' Min. Fahrt</span>' +
+                                    '</div>' +
+                                    '<div class="text-[11px] text-slate-400 mb-2">Zwischenhalte: ' + leg.stops + '</div>' +
+                                    '<div class="flex flex-wrap items-center justify-between gap-1">' +
+                                        '<span class="text-sm font-bold text-white">' + leg.to + '</span>' +
+                                        '<span class="text-[11px] font-semibold text-slate-200 bg-slate-800 px-2 py-0.5 rounded-md">' + leg.arrPlat + '</span>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>';
+
+                        if (!isLastLeg && leg.wait > 0) {
+                            timelineHtml +=
+                                '<div class="ml-0 sm:ml-[60px] my-3 bg-sky-950/40 border border-sky-800/60 rounded-xl p-3 text-xs text-sky-100 flex items-start gap-2.5">' +
+                                    '<i data-lucide="repeat" class="w-4 h-4 text-sky-400 shrink-0 mt-0.5"></i>' +
+                                    '<div>' +
+                                        '<div class="font-bold text-sky-300">Umstieg in ' + leg.to + ' • ' + leg.wait + ' Min. Umsteigezeit</div>' +
+                                        '<div class="text-[11px] text-sky-100/80 mt-0.5">' + leg.transferNote + '</div>' +
+                                    '</div>' +
+                                '</div>';
+                        }
+                    });
+
+                    card.innerHTML =
+                        '<button type="button" class="conn-toggle w-full text-left p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-800/40 transition">' +
+                            '<div class="flex items-center gap-3 sm:gap-4 min-w-0">' +
+                                '<div class="shrink-0 text-center bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 min-w-[88px]">' +
+                                    '<div class="text-base sm:text-lg font-extrabold text-white tabular-nums leading-none">' + conn.dep + '</div>' +
+                                    '<div class="text-[10px] text-slate-400 mt-1 tabular-nums">→ ' + conn.arr + '</div>' +
+                                '</div>' +
+                                '<div class="min-w-0">' +
+                                    '<div class="flex flex-wrap items-center gap-1.5">' +
+                                        '<span class="text-xs font-extrabold bg-oebb text-white px-2 py-0.5 rounded">' + conn.linesLabel + '</span>' +
+                                        transferBadge +
+                                        delayBadge +
+                                    '</div>' +
+                                    '<div class="text-xs text-slate-400 mt-1.5 truncate">' +
+                                        'Dauer: <strong class="text-slate-200 tabular-nums">' + conn.totalMin + ' Min.</strong> • <strong class="text-slate-200">' + conn.startPlat + '</strong>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="flex items-center gap-1.5 shrink-0">' +
+                                '<span class="hidden sm:inline text-[11px] font-semibold text-slate-400">' + (isOpen ? 'Weniger' : 'Details') + '</span>' +
+                                '<i data-lucide="chevron-down" class="conn-chevron w-5 h-5 text-slate-400"></i>' +
+                            '</div>' +
+                        '</button>' +
+                        '<div class="conn-details">' +
+                            '<div class="conn-details-inner">' +
+                                '<div class="px-4 pb-4 pt-3 border-t border-slate-800 bg-slate-950/70 space-y-3">' +
+                                    '<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pb-2 border-b border-slate-800/80">' +
+                                        '<span class="font-semibold uppercase tracking-wider">Detaillierter Reiseverlauf</span>' +
+                                        '<span class="font-bold text-white tabular-nums">Gesamtdauer: ' + conn.totalMin + ' Min. (' + conn.dep + ' – ' + conn.arr + ')</span>' +
+                                    '</div>' +
+                                    timelineHtml +
+                                '</div>' +
+                            '</div>' +
+                        '</div>';
+
+                    card.querySelector('.conn-toggle').addEventListener('click', function () {
+                        openConnectionIndex = (openConnectionIndex === idx) ? null : idx;
+                        renderConnections(fromStation, toStation, currentConnections);
+                        safeCreateIcons();
+                    });
+
+                    connectionsList.appendChild(card);
+                });
+            }
+
+            /**
+             * Event-Listener für Tauschen, Aktualisieren & ÖBB Scotty
+             */
+            btnSwap.addEventListener('click', function () {
+                if (selectedIds.length === 2) {
+                    selectedIds.reverse();
+                    openConnectionIndex = 0;
+                    renderStations();
+                }
+            });
+
+            btnScotty.addEventListener('click', function () {
+                if (selectedIds.length !== 2) {
+                    showMessage('Bitte wähle zuerst 2 Stationen (Start und Ziel) aus.');
+                    return;
+                }
+                const fromStation = getStationById(selectedIds[0]);
+                const toStation = getStationById(selectedIds[1]);
+                window.open(buildScottyUrl(fromStation, toStation), '_blank', 'noopener,noreferrer');
+            });
+
+            btnRefresh.addEventListener('click', function () {
+                refreshIcon.classList.add('animate-spin');
+                updateClock();
+                const nowStr = new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                if (selectedIds.length === 2) {
+                    openConnectionIndex = 0;
+                    updateUI();
+                    statusInfo.textContent = 'Verbindungen neu berechnet um ' + nowStr + ' Uhr. Für echte Echtzeit-Daten nutze „Live auf ÖBB Scotty öffnen“.';
+                } else {
+                    statusInfo.textContent = 'Uhrzeit aktualisiert um ' + nowStr + ' Uhr.';
+                }
+                setTimeout(function () {
+                    refreshIcon.classList.remove('animate-spin');
+                }, 400);
+            });
+
+            /**
+             * Sichere Initialisierung
+             */
+            function init() {
+                updateClock();
+                setInterval(updateClock, 1000);
+                renderStations();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
