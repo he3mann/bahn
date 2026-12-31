@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bahn-Abfahrtszeiten Burgenland ↔ Wien (Fahrplan)</title>
+  <title>Bahn-Abfahrtszeiten Burgenland ↔ Wien (Live)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -21,492 +21,91 @@
       --oebb-red: #dc2626;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    body {
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 16px;
-      min-height: 100vh;
-    }
-
-    .container {
-      max-width: 840px;
-      margin: 0 auto;
-    }
-
-    header {
-      text-align: center;
-      margin-bottom: 22px;
-      padding-top: 8px;
-    }
-
-    header h1 {
-      font-size: 1.65rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 6px;
-    }
-
-    header p {
-      color: var(--text-muted);
-      font-size: 0.92rem;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
-    }
-
-    .section-label {
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .day-tabs {
-      display: inline-flex;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 3px;
-      gap: 3px;
-      margin-bottom: 14px;
-    }
-
-    .day-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      padding: 7px 14px;
-      border-radius: 8px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .day-btn.active {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .station-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-
-    .station-btn {
-      background: #0f172a;
-      border: 2px solid var(--border);
-      color: var(--text);
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-      text-align: left;
-      position: relative;
-    }
-
-    .station-btn:hover {
-      border-color: var(--text-muted);
-      background: var(--surface-hover);
-    }
-
-    .station-btn.is-start {
-      border-color: var(--start-color);
-      background: var(--start-bg);
-    }
-
-    .station-btn.is-end {
-      border-color: var(--end-color);
-      background: var(--end-bg);
-    }
-
-    .station-sub {
-      font-size: 0.72rem;
-      font-weight: 400;
-      color: var(--text-muted);
-    }
-
-    .badge {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      font-size: 0.65rem;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 6px;
-      text-transform: uppercase;
-    }
-
-    .badge-start {
-      background: var(--start-color);
-      color: #052e16;
-    }
-
-    .badge-end {
-      background: var(--end-color);
-      color: #451a03;
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      border-top: 1px solid var(--border);
-      padding-top: 16px;
-    }
-
-    .route-summary {
-      font-size: 0.95rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .btn-group {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .btn {
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      border: none;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      text-decoration: none;
-    }
-
-    .btn-secondary {
-      background: #334155;
-      color: var(--text);
-    }
-
-    .btn-secondary:hover {
-      background: #475569;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: white;
-    }
-
-    .btn-primary:hover {
-      background: var(--primary-hover);
-    }
-
-    .btn-oebb {
-      background: var(--oebb-red);
-      color: white;
-    }
-
-    .btn-oebb:hover {
-      background: #b91c1c;
-    }
-
-    .board-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .board-title {
-      font-size: 1.15rem;
-      font-weight: 700;
-    }
-
-    .clock {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      background: #0f172a;
-      padding: 4px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      font-size: 0.9rem;
-      color: #fbbf24;
-    }
-
-    .notice {
-      background: rgba(59, 130, 246, 0.12);
-      border: 1px solid rgba(59, 130, 246, 0.35);
-      color: #bfdbfe;
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 0.82rem;
-      margin-bottom: 14px;
-    }
-
-    .connection-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .conn-wrapper {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      transition: border-color 0.15s ease;
-    }
-
-    .conn-wrapper.expanded {
-      border-color: var(--primary);
-    }
-
-    .conn-row {
-      padding: 14px 16px;
-      display: grid;
-      grid-template-columns: 125px 1fr auto auto;
-      gap: 14px;
-      align-items: center;
-      cursor: pointer;
-    }
-
-    .conn-row:hover {
-      background: rgba(51, 65, 85, 0.45);
-    }
-
-    .conn-time {
-      font-size: 1.15rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .conn-time span.arrow {
-      color: var(--text-muted);
-      font-weight: 400;
-      margin: 0 4px;
-    }
-
-    .conn-info {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .line-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .line-tag {
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: #1d4ed8;
-      color: white;
-    }
-
-    .line-tag.bus {
-      background: #0f766e;
-    }
-
-    .line-tag.rex64 {
-      background: #7c3aed;
-    }
-
-    .conn-meta {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-    }
-
-    .conn-duration {
-      text-align: right;
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
-
-    .conn-duration small {
-      display: block;
-      font-weight: 400;
-      color: var(--text-muted);
-      font-size: 0.75rem;
-    }
-
-    .expand-icon {
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      transition: transform 0.2s ease;
-    }
-
-    .conn-wrapper.expanded .expand-icon {
-      transform: rotate(180deg);
-      color: var(--primary);
-    }
-
-    .conn-details {
-      display: none;
-      border-top: 1px solid var(--border);
-      background: #111827;
-      padding: 16px;
-    }
-
-    .conn-wrapper.expanded .conn-details {
-      display: block;
-    }
-
-    .timeline {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      border-left: 2px solid #334155;
-      margin-left: 10px;
-      padding-left: 16px;
-    }
-
-    .step {
-      position: relative;
-    }
-
-    .step::before {
-      content: "";
-      position: absolute;
-      left: -22px;
-      top: 5px;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--primary);
-      border: 2px solid #111827;
-    }
-
-    .step.transfer::before {
-      background: var(--end-color);
-    }
-
-    .step-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      font-weight: 600;
-      font-size: 0.95rem;
-    }
-
-    .step-sub {
-      font-size: 0.84rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .transfer-box {
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      color: #fde68a;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.84rem;
-    }
-
-    .detail-footer {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px dashed var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 32px 16px;
-      color: var(--text-muted);
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.5; padding: 16px; min-height: 100vh; }
+    .container { max-width: 840px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 22px; padding-top: 8px; }
+    header h1 { font-size: 1.65rem; font-weight: 700; margin-bottom: 6px; }
+    header p { color: var(--text-muted); font-size: 0.92rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); }
+    .section-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .station-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .station-btn { background: #0f172a; border: 2px solid var(--border); color: var(--text); padding: 12px 14px; border-radius: 12px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.15s ease; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; position: relative; }
+    .station-btn:hover { border-color: var(--text-muted); background: var(--surface-hover); }
+    .station-btn.is-start { border-color: var(--start-color); background: var(--start-bg); }
+    .station-btn.is-end { border-color: var(--end-color); background: var(--end-bg); }
+    .station-sub { font-size: 0.72rem; font-weight: 400; color: var(--text-muted); }
+    .badge { position: absolute; top: 8px; right: 8px; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px; text-transform: uppercase; }
+    .badge-start { background: var(--start-color); color: #052e16; }
+    .badge-end { background: var(--end-color); color: #451a03; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 16px; }
+    .route-summary { font-size: 0.95rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 10px 16px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; border: none; cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-secondary:hover { background: #475569; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .btn-oebb { background: var(--oebb-red); color: white; }
+    .board-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .board-title { font-size: 1.15rem; font-weight: 700; }
+    .clock { font-family: ui-monospace, monospace; background: #0f172a; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem; color: #fbbf24; }
+    .connection-list { display: flex; flex-direction: column; gap: 10px; }
+    .conn-wrapper { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .conn-wrapper.expanded { border-color: var(--primary); }
+    .conn-row { padding: 14px 16px; display: grid; grid-template-columns: 140px 1fr auto auto; gap: 14px; align-items: center; cursor: pointer; }
+    .conn-row:hover { background: rgba(51, 65, 85, 0.45); }
+    .conn-time { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .conn-time span.arrow { color: var(--text-muted); font-weight: 400; margin: 0 4px; }
+    .delay-tag { color: #f87171; font-size: 0.78rem; font-weight: 600; display: block; }
+    .ontime-tag { color: #34d399; font-size: 0.75rem; font-weight: 500; display: block; }
+    .conn-info { display: flex; flex-direction: column; gap: 4px; }
+    .line-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .line-tag { font-size: 0.78rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #1d4ed8; color: white; }
+    .line-tag.bus { background: #0f766e; }
+    .line-tag.rex64 { background: #7c3aed; }
+    .conn-meta { font-size: 0.82rem; color: var(--text-muted); }
+    .conn-duration { text-align: right; font-size: 0.9rem; font-weight: 600; }
+    .conn-duration small { display: block; font-weight: 400; color: var(--text-muted); font-size: 0.75rem; }
+    .expand-icon { color: var(--text-muted); font-size: 0.9rem; transition: transform 0.2s ease; }
+    .conn-wrapper.expanded .expand-icon { transform: rotate(180deg); color: var(--primary); }
+    .conn-details { display: none; border-top: 1px solid var(--border); background: #111827; padding: 16px; }
+    .conn-wrapper.expanded .conn-details { display: block; }
+    .timeline { display: flex; flex-direction: column; gap: 14px; border-left: 2px solid #334155; margin-left: 10px; padding-left: 16px; }
+    .step { position: relative; }
+    .step::before { content: ""; position: absolute; left: -22px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); border: 2px solid #111827; }
+    .step-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 600; font-size: 0.95rem; }
+    .step-sub { font-size: 0.84rem; color: var(--text-muted); margin-top: 2px; }
+    .empty-state { text-align: center; padding: 32px 16px; color: var(--text-muted); }
     @media (max-width: 600px) {
-      .conn-row {
-        grid-template-columns: 1fr auto;
-      }
-      .conn-duration {
-        grid-column: 1 / 2;
-        text-align: left;
-      }
-      .expand-icon {
-        grid-column: 2 / 3;
-        grid-row: 1 / 2;
-      }
+      .conn-row { grid-template-columns: 1fr auto; }
+      .conn-duration { grid-column: 1 / 2; text-align: left; }
+      .expand-icon { grid-column: 2 / 3; grid-row: 1 / 2; }
     }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>🚆 Bahn-Abfahrtszeiten (Fahrplan)</h1>
-      <p>Statischer Fahrplan ohne Live-Nachladen · Tagesart umschalten &amp; Verbindung anklicken</p>
+      <h1>🚆 Bahn &amp; Bus Live-Abfahrten</h1>
+      <p>Echtzeitabfrage beim Starten &amp; per Klick auf Aktualisieren</p>
     </header>
 
     <section class="card">
       <div class="section-label">
-        <span>Tagesart &amp; Stationen</span>
+        <span>Stationen wählen</span>
         <span id="selectionHint">Start &amp; Ziel gewählt</span>
-      </div>
-
-      <div class="day-tabs" role="tablist" aria-label="Tagesart">
-        <button class="day-btn" data-day="weekday" type="button">Werktag (Mo–Fr)</button>
-        <button class="day-btn" data-day="saturday" type="button">Samstag</button>
-        <button class="day-btn" data-day="sunday" type="button">Sonn- &amp; Feiertag</button>
       </div>
 
       <div class="station-grid" id="stationGrid"></div>
 
       <div class="controls">
-        <div class="route-summary" id="routeSummary">
-          Wähle zwei Stationen aus
-        </div>
+        <div class="route-summary" id="routeSummary">Wähle zwei Stationen aus</div>
         <div class="btn-group">
           <button class="btn btn-secondary" id="swapBtn" type="button">⇄ Tauschen</button>
           <button class="btn btn-primary" id="refreshBtn" type="button">↻ Aktualisieren</button>
-          <a class="btn btn-oebb" id="oebbLink" href="https://fahrplan.oebb.at/" target="_blank" rel="noopener noreferrer">
-            ÖBB Scotty öffnen ↗
-          </a>
+          <a class="btn btn-oebb" href="https://oebb.at" target="_blank" rel="noopener noreferrer">ÖBB Scotty ↗</a>
         </div>
       </div>
     </section>
@@ -515,15 +114,9 @@
       <div class="board-header">
         <div>
           <div class="board-title" id="boardTitle">Abfahrten</div>
-          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;" id="boardSubtitle">
-            Regelfahrplan (keine Echtzeit-Verspätungen)
-          </div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;" id="boardSubtitle">Bereit zum Abrufen</div>
         </div>
         <div class="clock" id="liveClock">--:--:--</div>
-      </div>
-
-      <div class="notice">
-        <strong>Hinweis zum eingebauten TIMETABLE:</strong> Die Abfahrtszeiten sind im <code>TIMETABLE</code>-Array-Format vorbereitet (kein PDF-Upload im Browser nötig). Trage die exakten Minuten aus deinen GTFS-/Fahrplantabellen ein oder nutze den <code>export-timetable.js</code>-Helfer.
       </div>
 
       <div class="connection-list" id="connectionList"></div>
@@ -533,468 +126,187 @@
   <script>
     (function () {
       const STATIONS = [
-        { id: "eisenstadt", name: "Eisenstadt", scotty: "Eisenstadt Bahnhof", sub: "Bahnhof" },
-        { id: "moerbisch", name: "Mörbisch am See", scotty: "Mörbisch am See Ödenburgerstraße", sub: "Ödenburgerstraße (Bus 285)" },
-        { id: "wulkaprodersdorf", name: "Wulkaprodersdorf", scotty: "Wulkaprodersdorf", sub: "Bahnhof" },
-        { id: "donnerskirchen", name: "Donnerskirchen", scotty: "Donnerskirchen", sub: "Bahnhof" },
-        { id: "neusiedl", name: "Neusiedl am See", scotty: "Neusiedl am See", sub: "Bahnhof · REX 64" },
-        { id: "meidling", name: "Wien Meidling", scotty: "Wien Meidling", sub: "Bahnhof" },
-        { id: "wienhbf", name: "Wien Hauptbahnhof", scotty: "Wien Hbf", sub: "Hauptbahnhof" }
+        { id: "eisenstadt", name: "Eisenstadt", query: "Eisenstadt Bahnhof", sub: "Bahnhof" },
+        { id: "moerbisch", name: "Mörbisch am See", query: "Mörbisch am See Ödenburgerstraße", sub: "Ödenburgerstraße (Bus 285)" },
+        { id: "wulkaprodersdorf", name: "Wulkaprodersdorf", query: "Wulkaprodersdorf Bahnhof", sub: "Bahnhof" },
+        { id: "donnerskirchen", name: "Donnerskirchen", query: "Donnerskirchen Bahnhst", sub: "Bahnhof" },
+        { id: "neusiedl", name: "Neusiedl am See", query: "Neusiedl am See Bahnhof", sub: "Bahnhof · REX 64" },
+        { id: "meidling", name: "Wien Meidling", query: "Wien Meidling", sub: "Bahnhof" },
+        { id: "wienhbf", name: "Wien Hauptbahnhof", query: "Wien Hbf", sub: "Hauptbahnhof" }
       ];
 
-      // Array-basierter TIMETABLE-Block (bereit für GTFS-Export-Minuten wie ["06:12", "07:12", ...])
-      const TIMETABLE = {
-        weekday: {
-          label: "Werktag (Mo–Fr)",
-          departures: {
-            moerbisch_eisenstadt: [],
-            eisenstadt_moerbisch: [],
-            moerbisch_meidling: [],
-            moerbisch_wienhbf: [],
-            meidling_moerbisch: [],
-            wienhbf_moerbisch: [],
-            neusiedl_meidling: [],
-            neusiedl_wienhbf: [],
-            donnerskirchen_meidling: [],
-            donnerskirchen_wienhbf: []
-          },
-          defaultInterval: 60,
-          defaultOffset: 12,
-          bus285Offset: 12,
-          rex64Offset: 16
-        },
-        saturday: {
-          label: "Samstag",
-          departures: {
-            moerbisch_eisenstadt: [],
-            eisenstadt_moerbisch: [],
-            moerbisch_meidling: [],
-            moerbisch_wienhbf: [],
-            meidling_moerbisch: [],
-            wienhbf_moerbisch: [],
-            neusiedl_meidling: [],
-            neusiedl_wienhbf: [],
-            donnerskirchen_meidling: [],
-            donnerskirchen_wienhbf: []
-          },
-          defaultInterval: 60,
-          defaultOffset: 24,
-          bus285Offset: 24,
-          rex64Offset: 28
-        },
-        sunday: {
-          label: "Sonn- & Feiertag",
-          departures: {
-            moerbisch_eisenstadt: [],
-            eisenstadt_moerbisch: [],
-            moerbisch_meidling: [],
-            moerbisch_wienhbf: [],
-            meidling_moerbisch: [],
-            wienhbf_moerbisch: [],
-            neusiedl_meidling: [],
-            neusiedl_wienhbf: [],
-            donnerskirchen_meidling: [],
-            donnerskirchen_wienhbf: []
-          },
-          defaultInterval: 60,
-          defaultOffset: 36,
-          bus285Offset: 36,
-          rex64Offset: 40
-        }
-      };
+      const API_BASE = "https://transport.rest";
+      const CORS_PROXY = "https://corsproxy.io?";
 
-      function detectDefaultDayType() {
-        const d = new Date().getDay();
-        if (d === 0) return "sunday";
-        if (d === 6) return "saturday";
-        return "weekday";
-      }
-
-      let dayType = detectDefaultDayType();
       let startId = "moerbisch";
       let endId = "meidling";
-      let expandedIndex = null;
+      const idCache = {};
 
-      const dayButtons = document.querySelectorAll(".day-btn");
       const stationGrid = document.getElementById("stationGrid");
       const routeSummary = document.getElementById("routeSummary");
       const boardTitle = document.getElementById("boardTitle");
       const boardSubtitle = document.getElementById("boardSubtitle");
       const connectionList = document.getElementById("connectionList");
-      const oebbLink = document.getElementById("oebbLink");
       const swapBtn = document.getElementById("swapBtn");
       const refreshBtn = document.getElementById("refreshBtn");
       const liveClock = document.getElementById("liveClock");
       const selectionHint = document.getElementById("selectionHint");
 
-      function getStation(id) {
-        return STATIONS.find(s => s.id === id);
-      }
-
-      function pad(n) {
-        return String(n).padStart(2, "0");
-      }
-
-      function formatTime(date) {
-        return pad(date.getHours()) + ":" + pad(date.getMinutes());
-      }
-
-      function addMinutes(date, mins) {
-        return new Date(date.getTime() + mins * 60000);
-      }
-
-      function parseHHMM(str, baseDate) {
-        const parts = String(str).split(":");
-        if (parts.length < 2) return null;
-        const h = Number(parts[0]);
-        const m = Number(parts[1]);
-        if (Number.isNaN(h) || Number.isNaN(m)) return null;
-        const d = new Date(baseDate.getTime());
-        d.setHours(h, m, 0, 0);
-        return d;
+      function getStation(id) { return STATIONS.find(s => s.id === id); }
+      function pad(n) { return String(n).padStart(2, "0"); }
+      function formatTime(isoStr) {
+        const d = new Date(isoStr);
+        return pad(d.getHours()) + ":" + pad(d.getMinutes());
       }
 
       function updateClock() {
-        const now = new Date();
-        liveClock.textContent = formatTime(now) + ":" + pad(now.getSeconds()) + " Uhr";
-      }
+Verwende Code mit Vorsicht.
+const now = new Date();
+liveClock.textContent = pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds()) + " Uhr";
+}
+async function smartFetch(url) {
+try {
+const res = await fetch(url);
+if (res.ok) return await res.json();
+} catch (e) {}
+const proxyRes = await fetch(CORS_PROXY + encodeURIComponent(url));
+if (!proxyRes.ok) throw new Error("Netzwerkfehler beim Abrufen");
+return await proxyRes.json();
+}
+async function resolveStationId(station) {
+if (idCache[station.id]) return idCache[station.id];
+const url = ${API_BASE}/locations?query=${encodeURIComponent(station.query)}&results=1;
+const data = await smartFetch(url);
+if (Array.isArray(data) && data.length > 0 && data[0].id) {
+idCache[station.id] = data[0].id;
+return data[0].id;
+}
+throw new Error(Station nicht gefunden: ${station.name});
+}
+function renderStations() {
+stationGrid.innerHTML = "";
+STATIONS.forEach(station => {
+const btn = document.createElement("button");
+btn.type = "button";
+btn.className = "station-btn";
+if (station.id === startId) btn.classList.add("is-start");
+if (station.id === endId) btn.classList.add("is-end");
+let badgeHtml = "";
+if (station.id === startId) badgeHtml = 'Start';
+if (station.id === endId) badgeHtml = 'Ziel';
+btn.innerHTML = ${badgeHtml}<span>${station.name}</span><span class="station-sub">${station.sub}</span>;
+btn.addEventListener("click", () => {
+if (station.id === startId) startId = null;
+else if (station.id === endId) endId = null;
+else if (!startId) startId = station.id;
+else if (!endId) endId = station.id;
+else endId = station.id;
+updateSelectionHeader();
+if (startId && endId) fetchJourneys();
+});
+stationGrid.appendChild(btn);
+});
+}
+function updateSelectionHeader() {
+renderStations();
+if (startId && endId) {
+const fromSt = getStation(startId);
+const toSt = getStation(endId);
+routeSummary.innerHTML = <span style="color: var(--start-color);">${fromSt.name}</span> → <span style="color: var(--end-color);">${toSt.name}</span>;
+boardTitle.textContent = ${fromSt.name} → ${toSt.name};
+selectionHint.textContent = "Bereit";
+} else {
+routeSummary.textContent = "Bitte Start und Ziel wählen";
+boardTitle.textContent = "Keine Strecke gewählt";
+connectionList.innerHTML = 'Wähle oben zwei Stationen aus, um Live-Daten abzurufen.';
+}
+}
+async function fetchJourneys() {
+if (!startId || !endId) return;
+refreshBtn.disabled = true;
+refreshBtn.textContent = "⏳ Lädt…";
+boardSubtitle.textContent = "Frage ÖBB/VOR Echtzeitdaten ab…";
+connectionList.innerHTML = 'Verbindungen werden live abgerufen…';
+try {
+const fromSt = getStation(startId);
+const toSt = getStation(endId);
+const [fromEva, toEva] = await Promise.all([
+resolveStationId(fromSt),
+resolveStationId(toSt)
+]);
+const url = ${API_BASE}/journeys?from=${encodeURIComponent(fromEva)}&to=${encodeURIComponent(toEva)}&results=6;
+const data = await smartFetch(url);
+const journeys = data.journeys || [];
+const nowStr = pad(new Date().getHours()) + ":" + pad(new Date().getMinutes());
+boardSubtitle.textContent = Live-Daten abgerufen um ${nowStr} Uhr;
+renderJourneysList(journeys);
+} catch (err) {
+boardSubtitle.textContent = "Fehler beim Live-Abruf";
+connectionList.innerHTML = <div class="empty-state"> Die Echtzeit-Schnittstelle konnte gerade nicht erreicht werden (${err.message}).<br><br> <a class="btn btn-oebb" href="https://oebb.at" target="_blank" rel="noopener noreferrer">Direkt in ÖBB Scotty öffnen ↗</a> </div>;
+} finally {
+refreshBtn.disabled = false;
+refreshBtn.textContent = "↻ Aktualisieren";
+}
+}
+function renderJourneysList(journeys) {
+connectionList.innerHTML = "";
+if (!journeys.length) {
+connectionList.innerHTML = 'Aktuell keine Verbindungen gefunden.';
+return;
+}
+journeys.forEach((j) => {
+const legs = j.legs || [];
+const transitLegs = legs.filter(l => l.line);
+if (!legs.length) return;
+const first = legs[0];
+const last = legs[legs.length - 1];
+const depTime = formatTime(first.departure || first.plannedDeparture);
+const arrTime = formatTime(last.arrival || last.plannedArrival);
+const delayMin = Math.round((first.departureDelay || 0) / 60);
+const delayHtml = delayMin > 0
+? <span class="delay-tag">+${delayMin} Min. Verspätung</span>
+: <span class="ontime-tag">Pünktlich</span>;
+const diffMin = Math.round((new Date(last.arrival || last.plannedArrival) - new Date(first.departure || first.plannedDeparture)) / 60000);
+const hours = Math.floor(diffMin / 60);
+const mins = diffMin % 60;
+const durText = hours > 0 ? ${hours} h ${mins} Min. : ${mins} Min.;
+const transfers = Math.max(0, transitLegs.length - 1);
+const badgesHtml = transitLegs.map(l => {
+const name = l.line.name || "Zug/Bus";
+const cls = name.toLowerCase().includes("bus") ? "bus" : (name.includes("64") ? "rex64" : "");
+return <span class="line-tag ${cls}">${name}</span>;
+}).join("");
+const timelineHtml = legs.map(leg => {
+if (!leg.line) {
+return <div class="step"><div class="step-sub">🚶 Fußweg / Umstieg (${leg.origin?.name || ""} → ${leg.destination?.name || ""})</div></div>;
+}
+const lDep = formatTime(leg.departure || leg.plannedDeparture);
+const lArr = formatTime(leg.arrival || leg.plannedArrival);
+const lDelay = Math.round((leg.departureDelay || 0) / 60);
+const lDelayTxt = lDelay > 0 ?  (+${lDelay} Min.) : "";
+const platform = leg.departurePlatform ? Steig/Gleis ${leg.departurePlatform} : "Steig/Gleis laut Aushang";
+return <div class="step"> <div class="step-header"> <span>${lDep}${lDelayTxt} – ${lArr} · ${leg.origin?.name} → ${leg.destination?.name}</span> <span class="line-tag">${leg.line.name}</span> </div> <div class="step-sub">${platform} · Richtung ${leg.direction || ""}</div> </div>;
+}).join("");
+const wrapper = document.createElement("div");
+wrapper.className = "conn-wrapper";
+wrapper.innerHTML = <div class="conn-row"> <div class="conn-time">${depTime}<span class="arrow">→</span>${arrTime}${delayHtml}</div> <div class="conn-info"> <div class="line-badges">${badgesHtml}</div> <div class="conn-meta">${transfers === 0 ? "Direktverbindung" : transfers + "× Umsteigen"}</div> </div> <div class="conn-duration">${durText}<small>Details</small></div> <div class="expand-icon">▼</div> </div> <div class="conn-details"> <div class="timeline">${timelineHtml}</div> </div>;
+wrapper.querySelector(".conn-row").addEventListener("click", () => {
+wrapper.classList.toggle("expanded");
+});
+connectionList.appendChild(wrapper);
+});
+}
+swapBtn.addEventListener("click", () => {
+const temp = startId;
+startId = endId;
+endId = temp;
+updateSelectionHeader();
+if (startId && endId) fetchJourneys();
+});
+refreshBtn.addEventListener("click", fetchJourneys);
+setInterval(updateClock, 1000);
+updateClock();
+updateSelectionHeader();
+fetchJourneys();
+})();
 
-      function renderDayTabs() {
-        dayButtons.forEach(btn => {
-          btn.classList.toggle("active", btn.dataset.day === dayType);
-        });
-      }
-
-      function renderStations() {
-        stationGrid.innerHTML = "";
-        STATIONS.forEach(station => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "station-btn";
-          if (station.id === startId) btn.classList.add("is-start");
-          if (station.id === endId) btn.classList.add("is-end");
-
-          let badgeHtml = "";
-          if (station.id === startId) badgeHtml = '<span class="badge badge-start">Start</span>';
-          if (station.id === endId) badgeHtml = '<span class="badge badge-end">Ziel</span>';
-
-          btn.innerHTML = `
-            ${badgeHtml}
-            <span>${station.name}</span>
-            <span class="station-sub">${station.sub}</span>
-          `;
-
-          btn.addEventListener("click", () => handleStationClick(station.id));
-          stationGrid.appendChild(btn);
-        });
-      }
-
-      function handleStationClick(id) {
-        expandedIndex = null;
-        if (id === startId) {
-          startId = null;
-        } else if (id === endId) {
-          endId = null;
-        } else if (!startId) {
-          startId = id;
-        } else if (!endId) {
-          endId = id;
-        } else {
-          endId = id;
-        }
-        updateUI();
-      }
-
-      function buildRouteTemplate(fromId, toId) {
-        const dayCfg = TIMETABLE[dayType];
-        const isVienna = id => id === "meidling" || id === "wienhbf";
-        const fromSt = getStation(fromId);
-        const toSt = getStation(toId);
-        const key = `${fromId}_${toId}`;
-        const customDeps = Array.isArray(dayCfg.departures?.[key]) ? dayCfg.departures[key] : [];
-
-        if (fromId === "moerbisch" && toId === "eisenstadt") {
-          return {
-            departures: customDeps,
-            lines: [{ label: "Bus 285", type: "bus" }],
-            interval: dayCfg.defaultInterval,
-            offset: dayCfg.bus285Offset,
-            segments: [
-              { from: "Mörbisch am See Ödenburgerstraße", to: "Eisenstadt Bahnhof", line: "Bus 285", type: "bus", duration: 31, platform: "Steig A", note: "Direktverbindung (Platzhalter)" }
-            ]
-          };
-        }
-
-        if (fromId === "eisenstadt" && toId === "moerbisch") {
-          return {
-            departures: customDeps,
-            lines: [{ label: "Bus 285", type: "bus" }],
-            interval: dayCfg.defaultInterval,
-            offset: (dayCfg.bus285Offset + 8) % 60,
-            segments: [
-              { from: "Eisenstadt Bahnhof", to: "Mörbisch am See Ödenburgerstraße", line: "Bus 285", type: "bus", duration: 31, platform: "Bussteig 2", note: "Direktverbindung (Platzhalter)" }
-            ]
-          };
-        }
-
-        if (fromId === "moerbisch" && isVienna(toId)) {
-          const toName = toId === "meidling" ? "Wien Meidling" : "Wien Hauptbahnhof";
-          return {
-            departures: customDeps,
-            lines: [{ label: "Bus 285", type: "bus" }, { label: "REX 6", type: "rail" }],
-            interval: dayCfg.defaultInterval,
-            offset: dayCfg.bus285Offset,
-            segments: [
-              { from: "Mörbisch am See Ödenburgerstraße", to: "Eisenstadt Bahnhof", line: "Bus 285", type: "bus", duration: 31, platform: "Haltestelle", note: "Regionalbus Richtung Eisenstadt" },
-              { transferAt: "Eisenstadt Bahnhof", waitMin: 9, note: "Fußweg zum Bahnsteig 1" },
-              { from: "Eisenstadt Bahnhof", to: "Wulkaprodersdorf", line: "REX 64", type: "rex64", duration: 10, platform: "Bstg. 1", note: "Anschlusszug" },
-              { transferAt: "Wulkaprodersdorf", waitMin: 6, note: "Umstieg auf REX 6 Richtung Wien" },
-              { from: "Wulkaprodersdorf", to: toName, line: "REX 6", type: "rail", duration: toId === "meidling" ? 44 : 51, platform: "Bstg. 2", note: "Regionalexpress" }
-            ]
-          };
-        }
-
-        if (isVienna(fromId) && toId === "moerbisch") {
-          const fromName = fromId === "meidling" ? "Wien Meidling" : "Wien Hauptbahnhof";
-          return {
-            departures: customDeps,
-            lines: [{ label: "REX 6", type: "rail" }, { label: "Bus 285", type: "bus" }],
-            interval: dayCfg.defaultInterval,
-            offset: (dayCfg.defaultOffset + 4) % 60,
-            segments: [
-              { from: fromName, to: "Wulkaprodersdorf", line: "REX 6", type: "rail", duration: fromId === "meidling" ? 44 : 51, platform: "Bstg. 4", note: "Regionalexpress" },
-              { transferAt: "Wulkaprodersdorf", waitMin: 6, note: "Umstieg auf REX 64" },
-              { from: "Wulkaprodersdorf", to: "Eisenstadt Bahnhof", line: "REX 64", type: "rex64", duration: 10, platform: "Bstg. 1", note: "Anschlusszug" },
-              { transferAt: "Eisenstadt Bahnhof", waitMin: 10, note: "Übergang zum Bussteig 2" },
-              { from: "Eisenstadt Bahnhof", to: "Mörbisch am See Ödenburgerstraße", line: "Bus 285", type: "bus", duration: 31, platform: "Bussteig 2", note: "Regionalbus Richtung Mörbisch" }
-            ]
-          };
-        }
-
-        if ((fromId === "neusiedl" || fromId === "donnerskirchen") && isVienna(toId)) {
-          const dur = fromId === "neusiedl" ? (toId === "meidling" ? 44 : 38) : (toId === "meidling" ? 59 : 53);
-          return {
-            departures: customDeps,
-            lines: [{ label: "REX 64", type: "rex64" }],
-            interval: dayCfg.defaultInterval,
-            offset: dayCfg.rex64Offset,
-            segments: [
-              { from: fromSt.scotty, to: toSt.scotty, line: "REX 64", type: "rex64", duration: dur, platform: "Bstg. 1", note: "Direktverbindung mit REX 64" }
-            ]
-          };
-        }
-
-        if (isVienna(fromId) && (toId === "neusiedl" || toId === "donnerskirchen")) {
-          const dur = toId === "neusiedl" ? (fromId === "meidling" ? 44 : 38) : (fromId === "meidling" ? 59 : 53);
-          return {
-            departures: customDeps,
-            lines: [{ label: "REX 64", type: "rex64" }],
-            interval: dayCfg.defaultInterval,
-            offset: (dayCfg.rex64Offset + 2) % 60,
-            segments: [
-              { from: fromSt.scotty, to: toSt.scotty, line: "REX 64", type: "rex64", duration: dur, platform: "Bstg. 8", note: "Direktverbindung mit REX 64" }
-            ]
-          };
-        }
-
-        const usesRex64 = ["neusiedl", "donnerskirchen", "eisenstadt"].includes(fromId) || ["neusiedl", "donnerskirchen", "eisenstadt"].includes(toId);
-        const mainLine = usesRex64 ? "REX 64" : "REX 6";
-        const mainType = usesRex64 ? "rex64" : "rail";
-        const baseDur = (isVienna(fromId) || isVienna(toId)) ? 49 : 22;
-
-        return {
-          departures: customDeps,
-          lines: [{ label: mainLine, type: mainType }],
-          interval: 30,
-          offset: dayCfg.defaultOffset % 30,
-          segments: [
-            { from: fromSt.scotty, to: toSt.scotty, line: mainLine, type: mainType, duration: baseDur, platform: "Bstg. 2", note: "Regionalexpress" }
-          ]
-        };
-      }
-
-      function renderConnections() {
-        connectionList.innerHTML = "";
-
-        if (!startId || !endId) {
-          connectionList.innerHTML = '<div class="empty-state">Bitte wähle oben eine <strong>Start-</strong> und eine <strong>Zielstation</strong> aus.</div>';
-          return;
-        }
-
-        const template = buildRouteTemplate(startId, endId);
-        const now = new Date();
-        const depTimes = [];
-        let isCustomList = false;
-
-        if (template.departures.length > 0) {
-          isCustomList = true;
-          const upcoming = template.departures
-            .map(t => parseHHMM(t, now))
-            .filter(Boolean)
-            .filter(d => d.getTime() >= now.getTime() - 60000)
-            .sort((a, b) => a - b)
-            .slice(0, 5);
-          depTimes.push(...upcoming);
-        }
-
-        if (depTimes.length === 0) {
-          let firstDep = new Date(now.getTime());
-          const currentMin = firstDep.getMinutes();
-          const mod = currentMin % template.interval;
-          let addMin = template.offset - mod;
-          if (addMin < 1) addMin += template.interval;
-          firstDep = addMinutes(firstDep, addMin);
-          for (let i = 0; i < 5; i++) {
-            depTimes.push(addMinutes(firstDep, i * template.interval));
-          }
-        }
-
-        depTimes.forEach((depTime, i) => {
-          let cursor = new Date(depTime.getTime());
-          let timelineHtml = "";
-          let actualTransfers = 0;
-
-          template.segments.forEach(seg => {
-            if (seg.transferAt) {
-              actualTransfers++;
-              const arrT = formatTime(cursor);
-              cursor = addMinutes(cursor, seg.waitMin);
-              const depT = formatTime(cursor);
-              timelineHtml += `
-                <div class="step transfer">
-                  <div class="transfer-box">
-                    <strong>Umstieg in ${seg.transferAt}</strong> (${arrT} – ${depT} · ${seg.waitMin} Min.)<br>
-                    <span>${seg.note}</span>
-                  </div>
-                </div>
-              `;
-            } else {
-              const sDep = formatTime(cursor);
-              cursor = addMinutes(cursor, seg.duration);
-              const sArr = formatTime(cursor);
-              const tagClass = seg.type === "bus" ? "bus" : (seg.type === "rex64" ? "rex64" : "");
-              timelineHtml += `
-                <div class="step">
-                  <div class="step-header">
-                    <span>${sDep} – ${sArr} · ${seg.from} → ${seg.to}</span>
-                    <span class="line-tag ${tagClass}">${seg.line}</span>
-                  </div>
-                  <div class="step-sub">
-                    Abfahrt: ${seg.platform} · Fahrtzeit: ${seg.duration} Min. · ${seg.note}
-                  </div>
-                </div>
-              `;
-            }
-          });
-
-          const totalMinutes = Math.round((cursor.getTime() - depTime.getTime()) / 60000);
-          const hours = Math.floor(totalMinutes / 60);
-          const mins = totalMinutes % 60;
-          const durText = hours > 0 ? `${hours} h ${mins} Min.` : `${mins} Min.`;
-
-          const wrapper = document.createElement("div");
-          wrapper.className = "conn-wrapper" + (expandedIndex === i ? " expanded" : "");
-
-          const badgesHtml = template.lines.map(l => {
-            const cls = l.type === "bus" ? "bus" : (l.type === "rex64" ? "rex64" : "");
-            return `<span class="line-tag ${cls}">${l.label}</span>`;
-          }).join("");
-
-          const prefix = isCustomList ? "" : "ca. ";
-
-          wrapper.innerHTML = `
-            <div class="conn-row">
-              <div class="conn-time">${prefix}${formatTime(depTime)}<span class="arrow">→</span>${formatTime(cursor)}</div>
-              <div class="conn-info">
-                <div class="line-badges">${badgesHtml}</div>
-                <div class="conn-meta">
-                  ${actualTransfers === 0 ? "Direktverbindung" : actualTransfers + "× Umsteigen"} · ${TIMETABLE[dayType].label}
-                </div>
-              </div>
-              <div class="conn-duration">
-                ${durText}
-                <small>Details klicken</small>
-              </div>
-              <div class="expand-icon">▼</div>
-            </div>
-            <div class="conn-details">
-              <div class="timeline">${timelineHtml}</div>
-              <div class="detail-footer">
-                <span>${isCustomList ? "Eingetragener Fahrplan (ohne Live-Verspätung)." : "Statischer Fahrplan-Platzhalter – für Echtzeit ÖBB Scotty nutzen."}</span>
-                <a class="btn btn-oebb" style="padding: 6px 12px; font-size: 0.8rem;" href="https://fahrplan.oebb.at/" target="_blank" rel="noopener noreferrer">
-                  ÖBB Scotty ↗
-                </a>
-              </div>
-            </div>
-          `;
-
-          wrapper.querySelector(".conn-row").addEventListener("click", () => {
-            expandedIndex = expandedIndex === i ? null : i;
-            renderConnections();
-          });
-
-          connectionList.appendChild(wrapper);
-        });
-      }
-
-      function updateUI() {
-        renderDayTabs();
-        renderStations();
-
-        const dayLabel = TIMETABLE[dayType].label;
-        boardSubtitle.textContent = `${dayLabel} · Eingebauter TIMETABLE-Block (keine Live-Verspätungen)`;
-
-        if (startId && endId) {
-          const fromSt = getStation(startId);
-          const toSt = getStation(endId);
-          routeSummary.innerHTML = `<span style="color: var(--start-color);">${fromSt.name}</span> → <span style="color: var(--end-color);">${toSt.name}</span>`;
-          boardTitle.textContent = `${fromSt.name} → ${toSt.name}`;
-          selectionHint.textContent = `${dayLabel} · Start & Ziel gewählt`;
-        } else if (startId) {
-          const fromSt = getStation(startId);
-          routeSummary.innerHTML = `<span style="color: var(--start-color);">${fromSt.name}</span> → <span style="color: var(--text-muted);">Ziel wählen…</span>`;
-          boardTitle.textContent = "Zielstation auswählen";
-          selectionHint.textContent = `${dayLabel} · Noch 1 Station wählen`;
-        } else if (endId) {
-          const toSt = getStation(endId);
-          routeSummary.innerHTML = `<span style="color: var(--text-muted);">Start wählen…</span> → <span style="color: var(--end-color);">${toSt.name}</span>`;
-          boardTitle.textContent = "Startstation auswählen";
-          selectionHint.textContent = `${dayLabel} · Noch 1 Station wählen`;
-        } else {
-          routeSummary.textContent = "Wähle zwei Stationen aus";
-          boardTitle.textContent = "Keine Strecke gewählt";
-          selectionHint.textContent = `${dayLabel} · 2 Stationen wählen`;
-        }
-
-        renderConnections();
-      }
-
-      dayButtons.forEach(btn => {
-        btn.addEventListener("click", () => {
-          dayType = btn.dataset.day;
-          expandedIndex = null;
-          updateUI();
-        });
-      });
-
-      swapBtn.addEventListener("click", () => {
-        const temp = startId;
-        startId = endId;
-        endId = temp;
-        expandedIndex = null;
-        updateUI();
-      });
-
-      refreshBtn.addEventListener("click", () => {
-        expandedIndex = null;
-        updateClock();
-        updateUI();
-      });
-
-      updateClock();
-      setInterval(updateClock, 1000);
-      updateUI();
-    })();
-  </script>
-</body>
-</html>
