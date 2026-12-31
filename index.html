@@ -523,7 +523,7 @@
       </div>
 
       <div class="notice">
-        <strong>Hinweis zum eingebauten TIMETABLE:</strong> Die Daten sind direkt im HTML-Code hinterlegt (kein PDF-Upload im Browser nötig). Für exakte Minuten nach dem aktuellen Fahrplanwechsel kannst du den <code>TIMETABLE</code>-Block unten mit deinen ÖBB-/VOR-Tabellen (512, 731, Bus 285) ersetzen.
+        <strong>Hinweis zum eingebauten TIMETABLE:</strong> Die Abfahrtszeiten sind im <code>TIMETABLE</code>-Array-Format vorbereitet (kein PDF-Upload im Browser nötig). Trage die exakten Minuten aus deinen GTFS-/Fahrplantabellen ein oder nutze den <code>export-timetable.js</code>-Helfer.
       </div>
 
       <div class="connection-list" id="connectionList"></div>
@@ -542,10 +542,22 @@
         { id: "wienhbf", name: "Wien Hauptbahnhof", scotty: "Wien Hbf", sub: "Hauptbahnhof" }
       ];
 
-      // Eingebauter Fahrplan-Block (Platzhalter-Raster zum direkten Ersetzen durch PDF-Minuten)
+      // Array-basierter TIMETABLE-Block (bereit für GTFS-Export-Minuten wie ["06:12", "07:12", ...])
       const TIMETABLE = {
         weekday: {
           label: "Werktag (Mo–Fr)",
+          departures: {
+            moerbisch_eisenstadt: [],
+            eisenstadt_moerbisch: [],
+            moerbisch_meidling: [],
+            moerbisch_wienhbf: [],
+            meidling_moerbisch: [],
+            wienhbf_moerbisch: [],
+            neusiedl_meidling: [],
+            neusiedl_wienhbf: [],
+            donnerskirchen_meidling: [],
+            donnerskirchen_wienhbf: []
+          },
           defaultInterval: 60,
           defaultOffset: 12,
           bus285Offset: 12,
@@ -553,6 +565,18 @@
         },
         saturday: {
           label: "Samstag",
+          departures: {
+            moerbisch_eisenstadt: [],
+            eisenstadt_moerbisch: [],
+            moerbisch_meidling: [],
+            moerbisch_wienhbf: [],
+            meidling_moerbisch: [],
+            wienhbf_moerbisch: [],
+            neusiedl_meidling: [],
+            neusiedl_wienhbf: [],
+            donnerskirchen_meidling: [],
+            donnerskirchen_wienhbf: []
+          },
           defaultInterval: 60,
           defaultOffset: 24,
           bus285Offset: 24,
@@ -560,6 +584,18 @@
         },
         sunday: {
           label: "Sonn- & Feiertag",
+          departures: {
+            moerbisch_eisenstadt: [],
+            eisenstadt_moerbisch: [],
+            moerbisch_meidling: [],
+            moerbisch_wienhbf: [],
+            meidling_moerbisch: [],
+            wienhbf_moerbisch: [],
+            neusiedl_meidling: [],
+            neusiedl_wienhbf: [],
+            donnerskirchen_meidling: [],
+            donnerskirchen_wienhbf: []
+          },
           defaultInterval: 60,
           defaultOffset: 36,
           bus285Offset: 36,
@@ -605,6 +641,17 @@
 
       function addMinutes(date, mins) {
         return new Date(date.getTime() + mins * 60000);
+      }
+
+      function parseHHMM(str, baseDate) {
+        const parts = String(str).split(":");
+        if (parts.length < 2) return null;
+        const h = Number(parts[0]);
+        const m = Number(parts[1]);
+        if (Number.isNaN(h) || Number.isNaN(m)) return null;
+        const d = new Date(baseDate.getTime());
+        d.setHours(h, m, 0, 0);
+        return d;
       }
 
       function updateClock() {
@@ -663,9 +710,12 @@
         const isVienna = id => id === "meidling" || id === "wienhbf";
         const fromSt = getStation(fromId);
         const toSt = getStation(toId);
+        const key = `${fromId}_${toId}`;
+        const customDeps = Array.isArray(dayCfg.departures?.[key]) ? dayCfg.departures[key] : [];
 
         if (fromId === "moerbisch" && toId === "eisenstadt") {
           return {
+            departures: customDeps,
             lines: [{ label: "Bus 285", type: "bus" }],
             interval: dayCfg.defaultInterval,
             offset: dayCfg.bus285Offset,
@@ -677,6 +727,7 @@
 
         if (fromId === "eisenstadt" && toId === "moerbisch") {
           return {
+            departures: customDeps,
             lines: [{ label: "Bus 285", type: "bus" }],
             interval: dayCfg.defaultInterval,
             offset: (dayCfg.bus285Offset + 8) % 60,
@@ -689,6 +740,7 @@
         if (fromId === "moerbisch" && isVienna(toId)) {
           const toName = toId === "meidling" ? "Wien Meidling" : "Wien Hauptbahnhof";
           return {
+            departures: customDeps,
             lines: [{ label: "Bus 285", type: "bus" }, { label: "REX 6", type: "rail" }],
             interval: dayCfg.defaultInterval,
             offset: dayCfg.bus285Offset,
@@ -705,6 +757,7 @@
         if (isVienna(fromId) && toId === "moerbisch") {
           const fromName = fromId === "meidling" ? "Wien Meidling" : "Wien Hauptbahnhof";
           return {
+            departures: customDeps,
             lines: [{ label: "REX 6", type: "rail" }, { label: "Bus 285", type: "bus" }],
             interval: dayCfg.defaultInterval,
             offset: (dayCfg.defaultOffset + 4) % 60,
@@ -721,6 +774,7 @@
         if ((fromId === "neusiedl" || fromId === "donnerskirchen") && isVienna(toId)) {
           const dur = fromId === "neusiedl" ? (toId === "meidling" ? 44 : 38) : (toId === "meidling" ? 59 : 53);
           return {
+            departures: customDeps,
             lines: [{ label: "REX 64", type: "rex64" }],
             interval: dayCfg.defaultInterval,
             offset: dayCfg.rex64Offset,
@@ -733,6 +787,7 @@
         if (isVienna(fromId) && (toId === "neusiedl" || toId === "donnerskirchen")) {
           const dur = toId === "neusiedl" ? (fromId === "meidling" ? 44 : 38) : (fromId === "meidling" ? 59 : 53);
           return {
+            departures: customDeps,
             lines: [{ label: "REX 64", type: "rex64" }],
             interval: dayCfg.defaultInterval,
             offset: (dayCfg.rex64Offset + 2) % 60,
@@ -748,6 +803,7 @@
         const baseDur = (isVienna(fromId) || isVienna(toId)) ? 49 : 22;
 
         return {
+          departures: customDeps,
           lines: [{ label: mainLine, type: mainType }],
           interval: 30,
           offset: dayCfg.defaultOffset % 30,
@@ -765,20 +821,35 @@
           return;
         }
 
-        const fromSt = getStation(startId);
-        const toSt = getStation(endId);
         const template = buildRouteTemplate(startId, endId);
         const now = new Date();
+        const depTimes = [];
+        let isCustomList = false;
 
-        let firstDep = new Date(now.getTime());
-        const currentMin = firstDep.getMinutes();
-        const mod = currentMin % template.interval;
-        let addMin = template.offset - mod;
-        if (addMin < 1) addMin += template.interval;
-        firstDep = addMinutes(firstDep, addMin);
+        if (template.departures.length > 0) {
+          isCustomList = true;
+          const upcoming = template.departures
+            .map(t => parseHHMM(t, now))
+            .filter(Boolean)
+            .filter(d => d.getTime() >= now.getTime() - 60000)
+            .sort((a, b) => a - b)
+            .slice(0, 5);
+          depTimes.push(...upcoming);
+        }
 
-        for (let i = 0; i < 5; i++) {
-          const depTime = addMinutes(firstDep, i * template.interval);
+        if (depTimes.length === 0) {
+          let firstDep = new Date(now.getTime());
+          const currentMin = firstDep.getMinutes();
+          const mod = currentMin % template.interval;
+          let addMin = template.offset - mod;
+          if (addMin < 1) addMin += template.interval;
+          firstDep = addMinutes(firstDep, addMin);
+          for (let i = 0; i < 5; i++) {
+            depTimes.push(addMinutes(firstDep, i * template.interval));
+          }
+        }
+
+        depTimes.forEach((depTime, i) => {
           let cursor = new Date(depTime.getTime());
           let timelineHtml = "";
           let actualTransfers = 0;
@@ -829,9 +900,11 @@
             return `<span class="line-tag ${cls}">${l.label}</span>`;
           }).join("");
 
+          const prefix = isCustomList ? "" : "ca. ";
+
           wrapper.innerHTML = `
             <div class="conn-row">
-              <div class="conn-time">ca. ${formatTime(depTime)}<span class="arrow">→</span>${formatTime(cursor)}</div>
+              <div class="conn-time">${prefix}${formatTime(depTime)}<span class="arrow">→</span>${formatTime(cursor)}</div>
               <div class="conn-info">
                 <div class="line-badges">${badgesHtml}</div>
                 <div class="conn-meta">
@@ -847,7 +920,7 @@
             <div class="conn-details">
               <div class="timeline">${timelineHtml}</div>
               <div class="detail-footer">
-                <span>Statischer Fahrplan-Platzhalter – für Echtzeit ÖBB Scotty nutzen.</span>
+                <span>${isCustomList ? "Eingetragener Fahrplan (ohne Live-Verspätung)." : "Statischer Fahrplan-Platzhalter – für Echtzeit ÖBB Scotty nutzen."}</span>
                 <a class="btn btn-oebb" style="padding: 6px 12px; font-size: 0.8rem;" href="https://fahrplan.oebb.at/" target="_blank" rel="noopener noreferrer">
                   ÖBB Scotty ↗
                 </a>
@@ -861,7 +934,7 @@
           });
 
           connectionList.appendChild(wrapper);
-        }
+        });
       }
 
       function updateUI() {
