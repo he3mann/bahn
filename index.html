@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fahrplan Burgenland - Wien</title>
+  <title>Fahrplan Burgenland - Wien | REX 64 und Bus 285</title>
   <style>
     body { background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; max-width: 800px; margin: 0 auto; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
@@ -18,11 +18,16 @@
     .bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-top: 1px solid #334155; padding-top: 12px; }
     .btn { background: #334155; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
     .btn-pri { background: #3b82f6; }
-    .item { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-top: 10px; cursor: pointer; }
-    .item-top { display: flex; justify-content: space-between; font-weight: 700; font-size: 1.05rem; }
-    .item-sub { color: #94a3b8; font-size: 0.84rem; margin-top: 3px; }
-    .item-det { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #334155; color: #cbd5e1; font-size: 0.84rem; }
-    .item.open .item-det { display: block; }
+    .item { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 13px; margin-top: 10px; }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .item-sub { color: #cbd5e1; font-size: 0.84rem; margin-top: 5px; }
+    .item-det { display: block; margin-top: 10px; padding: 10px; border-top: 1px dashed #475569; color: #cbd5e1; font-size: 0.84rem; line-height: 1.55; }
+    .trip-meta { display:flex; flex-wrap:wrap; gap:7px; margin-top:8px; }
+    .trip-chip { background:#1e293b; border:1px solid #334155; border-radius:7px; padding:4px 8px; font-size:.76rem; color:#cbd5e1; }
+    .transfer-note { margin-top:8px; padding:8px 10px; border-left:3px solid #f59e0b; background:rgba(245,158,11,.08); border-radius:5px; color:#fde68a; }
+    .direct-note { margin-top:8px; padding:8px 10px; border-left:3px solid #10b981; background:rgba(16,185,129,.08); border-radius:5px; color:#a7f3d0; }
+    .time-label { color:#94a3b8; font-size:.72rem; display:block; font-weight:500; }
+    @media (max-width:480px) { .item-top { align-items:flex-start; flex-direction:column; } }
   </style>
 </head>
 <body>
@@ -34,12 +39,13 @@
     </div>
     <div class="grid">
       <button class="st-btn is-start" data-id="moerbisch" type="button">Mörbisch am See<small>Bus 285</small></button>
-      <button class="st-btn" data-id="eisenstadt" type="button">Eisenstadt<small>Bahnhof · REX 65</small></button>
+      <button class="st-btn" data-id="eisenstadt_rex65" type="button">Eisenstadt<small>Bahnhof · REX 65 → Wien Meidling</small></button>
+      <button class="st-btn" data-id="eisenstadt_rex64" type="button">Eisenstadt<small>Bahnhof · REX 64</small></button>
       <button class="st-btn" data-id="wulkaprodersdorf" type="button">Wulkaprodersdorf<small>REX 6 / REX 65</small></button>
-      <button class="st-btn" data-id="donnerskirchen" type="button">Donnerskirchen<small>REX 64</small></button>
-      <button class="st-btn" data-id="neusiedl" type="button">Neusiedl am See<small>REX 64</small></button>
-      <button class="st-btn is-end" data-id="meidling" type="button">Wien Meidling<small>Bahnhof</small></button>
-      <button class="st-btn" data-id="wienhbf" type="button">Wien Hbf<small>Hauptbahnhof</small></button>
+      <button class="st-btn" data-id="donnerskirchen" type="button">Donnerskirchen<small>REX 64 → Wien Hbf</small></button>
+      <button class="st-btn" data-id="neusiedl" type="button">Neusiedl am See<small>REX 64 → Wien Hbf</small></button>
+      <button class="st-btn is-end" data-id="meidling" type="button">Wien Meidling<small>REX 65 · Ziel ab Eisenstadt</small></button>
+      <button class="st-btn" data-id="wienhbf" type="button">Wien Hbf<small>REX 64 · Ziel ab Neusiedl/Donnerskirchen</small></button>
     </div>
     <div class="bar">
       <strong id="routeTxt">Mörbisch am See → Wien Meidling</strong>
@@ -55,9 +61,11 @@
       <span id="clock" style="color:#fbbf24; font-family:monospace;"></span>
     </div>
     <div id="list"></div>
+    <p style="color:#94a3b8;font-size:.75rem;margin-top:12px">Streckenübersicht: REX 65 ab Eisenstadt nach Wien Meidling; REX 64 ab Donnerskirchen/Neusiedl nach Wien Hbf. Die hinterlegten Zeiten sind nicht vollständig offiziell verifiziert; bitte vor Fahrtantritt ÖBB Scotty prüfen.</p>
   </div>
   <script>
-    var NAMES = { moerbisch: "Mörbisch am See", eisenstadt: "Eisenstadt", wulkaprodersdorf: "Wulkaprodersdorf", donnerskirchen: "Donnerskirchen", neusiedl: "Neusiedl am See", meidling: "Wien Meidling", wienhbf: "Wien Hbf" };
+    var NAMES = { moerbisch: "Mörbisch am See", eisenstadt: "Eisenstadt", eisenstadt_rex65: "Eisenstadt (REX 65)", eisenstadt_rex64: "Eisenstadt (REX 64)", wulkaprodersdorf: "Wulkaprodersdorf", donnerskirchen: "Donnerskirchen", neusiedl: "Neusiedl am See", meidling: "Wien Meidling", wienhbf: "Wien Hbf" };
+    function stationId(id) { return id === "eisenstadt_rex65" || id === "eisenstadt_rex64" ? "eisenstadt" : id; }
     var dNow = new Date().getDay();
     var day = dNow === 0 ? "sunday" : (dNow === 6 ? "saturday" : "weekday");
     var start = "moerbisch", end = "meidling";
@@ -79,7 +87,32 @@
         addL(res, e2m, "Bus 285 (Direkt)", "Eisenstadt Bhf → Mörbisch Ödenburgerstr.");
       } else if (a === "moerbisch" && (b === "meidling" || b === "wienhbf")) {
         var m2w = d === "weekday" ? (b === "wienhbf" ? new Array("05:13|07:09","06:42|08:37","10:48|12:37","12:18|14:37","14:18|16:37","16:18|18:37","17:48|19:37") : new Array("05:13|07:01","06:42|08:29","10:48|12:29","12:18|14:29","14:18|16:29","16:18|18:29","17:48|19:29")) : (b === "wienhbf" ? new Array("07:48|09:37","09:48|11:37","11:48|13:37","13:48|15:37","15:48|17:37","17:48|19:37","19:48|21:37") : new Array("07:48|09:29","09:48|11:29","11:48|13:29","13:48|15:29","15:48|17:29","17:48|19:29","19:48|21:29"));
-        addL(res, m2w, "Bus 285 + REX 65 (Umstieg Eisenstadt)", "Bus 285 bis Eisenstadt Bhf → REX 65 (:31) direkt nach Wien");
+        // Für die Umstiegsanzeige wird die Busankunft aus dem Bus-285-Datensatz übernommen.
+        var busTimes = d === "weekday"
+          ? ["05:13|05:47","06:42|07:19","10:48|11:22","12:18|12:52","14:18|14:52","16:18|16:52","17:48|18:22"]
+          : (d === "saturday"
+            ? ["07:48|08:22","09:48|10:22","11:48|12:22","13:48|14:22","15:48|16:22","17:48|18:22","19:48|20:22"]
+            : ["07:48|08:22","09:48|10:22","11:48|12:22","13:48|14:22","15:48|16:22","17:48|18:22","19:48|20:22"]);
+        var busArrivalByDeparture = {};
+        for (var bt = 0; bt < busTimes.length; bt++) {
+          var bp = busTimes[bt].split("|");
+          busArrivalByDeparture[bp[0]] = bp[1];
+        }
+        for (var mw = 0; mw < m2w.length; mw++) {
+          var mp = m2w[mw].split("|");
+          var busArrival = busArrivalByDeparture[mp[0]];
+          var busHour = busArrival ? parseInt(busArrival.substr(0, 2), 10) : 0;
+          var busMinute = busArrival ? parseInt(busArrival.substr(3, 2), 10) : 0;
+          var trainDeparture = busArrival ? pad((busHour + (busMinute >= 31 ? 1 : 0)) % 24) + ":31" : null;
+          res.push({
+            dep: mp[0], arr: mp[1], l: "Bus 285 + REX 65 (Umstieg Eisenstadt)",
+            det: "Bus 285 bis Eisenstadt Bahnhof → Umstieg auf REX 65 nach Wien",
+            legs: busArrival && trainDeparture ? [
+              { line: "Bus 285", from: "Mörbisch am See", to: "Eisenstadt Bahnhof", dep: mp[0], arr: busArrival },
+              { line: "REX 65", from: "Eisenstadt Bahnhof", to: b === "wienhbf" ? "Wien Hbf" : "Wien Meidling", dep: trainDeparture, arr: mp[1] }
+            ] : null
+          });
+        }
       } else if ((a === "meidling" || a === "wienhbf") && b === "moerbisch") {
         var hrs = d === "weekday" ? new Array(5,6,7,8,11,13,14,15,16,18) : (d === "saturday" ? new Array(5,7,8,10,12,14,16,18) : new Array(7,8,10,12,14,16,18));
         var arrs = d === "weekday" ? new Array("07:09","08:09","09:07","10:09","13:09","15:09","16:09","17:09","18:09","20:09") : (d === "saturday" ? new Array("07:07","09:09","10:09","12:09","14:09","16:09","18:09","20:09") : new Array("09:09","10:09","12:09","14:09","16:09","18:09","20:09"));
@@ -87,7 +120,7 @@
           var depS = pad(hrs[w]) + (a === "wienhbf" ? ":23" : ":31");
           res.push({ dep: depS, arr: arrs[w], l: "REX 6 + REX 65 + Bus 285", det: depS + " ab Wien → Wulkaprodersdorf (:16/:19) → Eisenstadt (:26/:37) → Mörbisch" });
         }
-      } else if (a === "eisenstadt" && (b === "meidling" || b === "wienhbf")) {
+      } else if (a === "eisenstadt" && b === "meidling") {
         if (d === "weekday") {
           res.push({ dep: "05:10", arr: b === "meidling" ? "06:01" : "06:09", l: "REX 65 Direkt", det: "05:10 Eisenstadt → Wulkaprodersdorf → Wien" });
           res.push({ dep: "06:07", arr: b === "meidling" ? "07:01" : "07:09", l: "REX 65 Direkt", det: "06:07 Eisenstadt → Wulkaprodersdorf → Wien" });
@@ -108,24 +141,39 @@
         for (var h5 = 5; h5 <= 22; h5++) res.push({ dep: pad(h5) + ":31", arr: pad(h5) + ":37", l: "REX 65 Direkt", det: "6 Min. Fahrzeit" });
       } else if (a === "wulkaprodersdorf" && b === "eisenstadt") {
         for (var h6 = 6; h6 <= 23; h6++) res.push({ dep: pad(h6) + ":19", arr: pad(h6) + ":26", l: "REX 65 Direkt", det: "7 Min. Fahrzeit" });
-} else if ((a === "neusiedl" || a === "donnerskirchen") && (b === "meidling" || b === "wienhbf")) {
-for (var h7 = 5; h7 <= 21; h7++) {
-var dm7 = a === "neusiedl" ? ":16" : ":02";
-var am7 = b === "wienhbf" ? ":54" : ":01";
-var ah7 = (a === "neusiedl" && b === "wienhbf") ? pad(h7) : pad(h7 + 1);
-res.push({ dep: pad(h7) + dm7, arr: ah7 + am7, l: "REX 64 Direktzug", det: "Direktzug REX 64 ohne Umstieg" });
-}
-} else if ((a === "meidling" || a === "wienhbf") && (b === "neusiedl" || b === "donnerskirchen")) {
-for (var h8 = 6; h8 <= 22; h8++) {
-var dm8 = a === "meidling" ? ":59" : ":06";
-var am8 = b === "neusiedl" ? ":44" : ":58";
-var ah8 = a === "meidling" ? pad(h8 + 1) : pad(h8);
-res.push({ dep: pad(h8) + dm8, arr: ah8 + am8, l: "REX 64 Direktzug", det: "Direktzug REX 64 ohne Umstieg" });
-}
-} else {
-for (var h9 = 6; h9 <= 21; h9++) res.push({ dep: pad(h9) + ":30", arr: pad(h9 + 1) + ":00", l: "REX 64 / Regionalverkehr", det: "Stundentakt gemäß VOR-Fahrplan" });
-}
-return res;
+} else if (a === "donnerskirchen" && (b === "neusiedl" || b === "wienhbf")) {
+        // REX64 Richtung Wien: Fahrplanbild ÖBB 730, gültig ab 13.12.2026.
+        // Die regelmäßige REX64-Fahrt fährt in Donnerskirchen um :41 ab,
+        // erreicht Neusiedl um :02 und Wien Hbf um :42 der Folgestunde.
+        for (var h7 = 4; h7 <= 22; h7++) {
+          var dep7 = pad(h7) + ":41";
+          var arr7 = b === "neusiedl" ? pad(h7 + 1) + ":02" : pad(h7 + 1) + ":42";
+          res.push({ dep: dep7, arr: arr7, l: "REX 64 Direktzug", det: "Donnerskirchen " + dep7 + " → Purbach → Breitenbrunn → Winden → Jois → Neusiedl " + pad(h7 + 1) + ":02" + (b === "neusiedl" ? "" : " → Parndorf Ort → Bruck/Leitha → Wien Hbf " + pad(h7 + 1) + ":42") });
+        }
+      } else if (a === "neusiedl" && (b === "donnerskirchen" || b === "wienhbf")) {
+        // REX64 Richtung Süden bzw. Wien: Ab Neusiedl nach Wien im Stundentakt.
+        if (b === "donnerskirchen") {
+          for (var h8 = 5; h8 <= 23; h8++) {
+            var dep8 = pad(h8) + ":01";
+            var arr8 = pad(h8) + ":16";
+            res.push({ dep: dep8, arr: arr8, l: "REX 64 Direktzug", det: "Neusiedl am See → Jois → Winden → Breitenbrunn → Purbach → Donnerskirchen" });
+          }
+        } else {
+          for (var h9 = 4; h9 <= 22; h9++) {
+            var dep9 = pad(h9) + ":02";
+            var arr9 = pad(h9) + ":42";
+            res.push({ dep: dep9, arr: arr9, l: "REX 64 Direktzug", det: "Neusiedl am See → Parndorf Ort → Bruck/Leitha → Wien Hbf" });
+          }
+        }
+      } else if (a === "wienhbf" && (b === "neusiedl" || b === "donnerskirchen")) {
+        // Gegenrichtung: Wien Hbf ab :18, Neusiedl an :01, Donnerskirchen an :16.
+        for (var h10 = 5; h10 <= 23; h10++) {
+          var dep10 = pad(h10) + ":18";
+          var arr10 = b === "neusiedl" ? pad(h10 + 1) + ":01" : pad(h10 + 1) + ":16";
+          res.push({ dep: dep10, arr: arr10, l: "REX 64 Direktzug", det: "Wien Hbf → Bruck/Leitha → Parndorf Ort → Neusiedl am See → Jois → Winden → Breitenbrunn → Purbach → Donnerskirchen" });
+        }
+      }
+      return res;
 }
 function draw() {
 var sb = document.querySelectorAll(".st-btn");
@@ -146,47 +194,114 @@ if (!start || !end || start === end) {
 var title = NAMES[start] + " → " + NAMES[end];
 document.getElementById("routeTxt").textContent = title;
 document.getElementById("boardTitle").textContent = title;
-var rows = getData(start, end, day);
+var routeStart = stationId(start), routeEnd = stationId(end);
+// Für Eisenstadt werden REX-65 und REX-64 als getrennte Auswahlbuttons geführt.
+// Die REX-64-Fahrzeiten ab Eisenstadt sind derzeit nicht im Datensatz hinterlegt.
+var rows = (start === "eisenstadt_rex64" || end === "eisenstadt_rex64")
+  ? []
+  : getData(routeStart, routeEnd, day);
 rows.sort(function (a, b) { return a.dep.localeCompare(b.dep); });
 if (!rows.length) {
-  list.innerHTML = "<p style=\"color:#fbbf24\">Für diese Strecke sind in den hinterlegten Daten keine Verbindungen vorhanden.</p>";
+  list.innerHTML = "<p style=\"color:#fbbf24\">Für diese Auswahl sind noch keine Fahrzeiten hinterlegt. Bitte keine Abfahrtszeiten daraus ableiten.</p>";
   return;
 }
 var now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), shown = new Array();
+// Ganzen ausgewählten Betriebstag anzeigen – vergangene Fahrten bleiben sichtbar.
 for (var k = 0; k < rows.length; k++) {
-var depM = toM(rows[k].dep);
-if (depM >= nowM) shown.push({ r: rows[k], diff: depM - nowM });
+  var depM = toM(rows[k].dep);
+  shown.push({ r: rows[k], diff: depM - nowM });
 }
-if (shown.length === 0) {
-for (var m = 0; m < Math.min(6, rows.length); m++) shown.push({ r: rows[m], diff: -1 });
-}
-for (var c = 0; c < Math.min(7, shown.length); c++) {
-(function (obj) {
-var div = document.createElement("div");
-div.className = "item";
-var inTxt = obj.diff >= 0 ? "in " + obj.diff + " Min." : "Morgen früh";
-var top = document.createElement("div");
-top.className = "item-top";
-var s1 = document.createElement("span");
-s1.textContent = obj.r.dep + " → " + obj.r.arr;
-var s2 = document.createElement("span");
-s2.style.color = "#34d399";
-s2.style.fontSize = "0.85rem";
-s2.textContent = inTxt + " ▼";
-top.appendChild(s1);
-top.appendChild(s2);
-var sub = document.createElement("div");
-sub.className = "item-sub";
-sub.textContent = obj.r.l;
-var det = document.createElement("div");
-det.className = "item-det";
-det.textContent = obj.r.det;
-div.appendChild(top);
-div.appendChild(sub);
-div.appendChild(det);
-div.onclick = function () { div.classList.toggle("open"); };
-list.appendChild(div);
-})(shown[c]);
+var count = document.createElement("p");
+count.style.color = "#94a3b8";
+count.style.fontSize = "0.82rem";
+count.textContent = shown.length + " Verbindungen für den ausgewählten Tag";
+list.appendChild(count);
+for (var c = 0; c < shown.length; c++) {
+  (function (obj) {
+    var div = document.createElement("div");
+    div.className = "item";
+    var top = document.createElement("div");
+    top.className = "item-top";
+
+    var times = document.createElement("div");
+    var depLabel = document.createElement("span");
+    depLabel.className = "time-label";
+    depLabel.textContent = "ABFAHRT";
+    var depTime = document.createElement("strong");
+    depTime.textContent = obj.r.dep;
+    var arrow = document.createElement("span");
+    arrow.textContent = "  →  ";
+    arrow.style.color = "#64748b";
+    var arrLabel = document.createElement("span");
+    arrLabel.className = "time-label";
+    arrLabel.textContent = "ANKUNFT";
+    var arrTime = document.createElement("strong");
+    arrTime.textContent = obj.r.arr;
+    times.appendChild(depLabel); times.appendChild(depTime); times.appendChild(arrow); times.appendChild(arrLabel); times.appendChild(arrTime);
+
+    var transfer = /umstieg|\+/.test(obj.r.l.toLowerCase());
+    var status = document.createElement("span");
+    status.className = "trip-chip";
+    status.textContent = transfer ? "Mit Umstieg" : "Direktverbindung";
+    top.appendChild(times); top.appendChild(status);
+
+    var sub = document.createElement("div");
+    sub.className = "item-sub";
+    sub.textContent = obj.r.l;
+
+    var meta = document.createElement("div");
+    meta.className = "trip-meta";
+    var depMin = toM(obj.r.dep), arrMin = toM(obj.r.arr);
+    if (arrMin < depMin) arrMin += 24 * 60;
+    var duration = document.createElement("span");
+    duration.className = "trip-chip";
+    duration.textContent = "Fahrzeit gesamt: " + Math.floor((arrMin-depMin)/60) + " Std. " + ((arrMin-depMin)%60) + " Min.";
+    meta.appendChild(duration);
+
+    var det = document.createElement("div");
+    det.className = "item-det";
+    if (obj.r.legs && obj.r.legs.length) {
+      for (var li = 0; li < obj.r.legs.length; li++) {
+        var leg = obj.r.legs[li];
+        var legBox = document.createElement("div");
+        legBox.style.padding = "8px 0";
+        if (li > 0) legBox.style.borderTop = "1px dashed #475569";
+        var legTitle = document.createElement("strong");
+        legTitle.textContent = (li + 1) + ". " + leg.line;
+        var legTimes = document.createElement("div");
+        legTimes.style.marginTop = "5px";
+        legTimes.innerHTML = "<span class=\"time-label\">ABFAHRT</span>";
+        var legDep = document.createElement("strong"); legDep.textContent = leg.dep + " – " + leg.from;
+        var legArrLabel = document.createElement("span"); legArrLabel.className = "time-label"; legArrLabel.style.marginTop = "5px"; legArrLabel.textContent = "ANKUNFT";
+        var legArr = document.createElement("strong"); legArr.textContent = leg.arr + " – " + leg.to;
+        legBox.appendChild(legTitle); legBox.appendChild(legTimes); legBox.appendChild(legDep); legBox.appendChild(legArrLabel); legBox.appendChild(legArr);
+        if (li < obj.r.legs.length - 1) {
+          var wait = document.createElement("div"); wait.className = "transfer-note";
+          var waitMin = toM(obj.r.legs[li + 1].dep) - toM(leg.arr);
+          if (waitMin < 0) waitMin += 24 * 60;
+          wait.textContent = "Umstieg in " + leg.to + ": " + waitMin + " Minuten Wartezeit";
+          legBox.appendChild(wait);
+        }
+        det.appendChild(legBox);
+      }
+    } else {
+      var route = document.createElement("div");
+      route.textContent = obj.r.det;
+      det.appendChild(route);
+    }
+    if (!transfer) {
+      var note = document.createElement("div");
+      note.className = "direct-note";
+      note.textContent = "Direktverbindung";
+      det.appendChild(note);
+    }
+
+    div.appendChild(top);
+    div.appendChild(sub);
+    div.appendChild(meta);
+    div.appendChild(det);
+    list.appendChild(div);
+  })(shown[c]);
 }
 }
 var sbAll = document.querySelectorAll(".st-btn");
