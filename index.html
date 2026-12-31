@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fahrplan Burgenland - Wien</title>
+  <title>Mein Fahrplan Burgenland - Wien</title>
   <style>
     body { background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; max-width: 800px; margin: 0 auto; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
@@ -16,8 +16,9 @@
     .st-btn.is-start { border-color: #10b981; background: rgba(16,185,129,0.2); }
     .st-btn.is-end { border-color: #f59e0b; background: rgba(245,158,11,0.2); }
     .bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-top: 1px solid #334155; padding-top: 12px; }
-    .btn { background: #334155; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn { background: #334155; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; text-decoration: none; font-size: 0.85rem; }
     .btn-pri { background: #3b82f6; }
+    .btn-red { background: #dc2626; }
     .item { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-top: 10px; cursor: pointer; }
     .item-top { display: flex; justify-content: space-between; font-weight: 700; font-size: 1.05rem; }
     .item-sub { color: #94a3b8; font-size: 0.85rem; margin-top: 3px; }
@@ -28,24 +29,25 @@
 <body>
   <div class="card">
     <div class="tabs">
-      <button class="day-btn active" data-day="weekday" type="button">Werktag</button>
+      <button class="day-btn active" data-day="weekday" type="button">Werktag (Mo-Fr)</button>
       <button class="day-btn" data-day="saturday" type="button">Samstag</button>
       <button class="day-btn" data-day="sunday" type="button">Sonn-/Feiertag</button>
     </div>
     <div class="grid">
       <button class="st-btn is-start" data-id="moerbisch" type="button">Mörbisch am See<small>Bus 285</small></button>
-      <button class="st-btn" data-id="eisenstadt" type="button">Eisenstadt<small>Bahnhof</small></button>
-      <button class="st-btn" data-id="wulkaprodersdorf" type="button">Wulkaprodersdorf<small>Bahnhof</small></button>
-      <button class="st-btn" data-id="donnerskirchen" type="button">Donnerskirchen<small>Bahnhof</small></button>
+      <button class="st-btn" data-id="eisenstadt" type="button">Eisenstadt<small>Bahnhof · REX 65</small></button>
+      <button class="st-btn" data-id="wulkaprodersdorf" type="button">Wulkaprodersdorf<small>REX 6 / REX 65</small></button>
+      <button class="st-btn" data-id="donnerskirchen" type="button">Donnerskirchen<small>REX 64</small></button>
       <button class="st-btn" data-id="neusiedl" type="button">Neusiedl am See<small>REX 64</small></button>
       <button class="st-btn is-end" data-id="meidling" type="button">Wien Meidling<small>Bahnhof</small></button>
       <button class="st-btn" data-id="wienhbf" type="button">Wien Hbf<small>Hauptbahnhof</small></button>
     </div>
     <div class="bar">
       <strong id="routeTxt">Mörbisch am See → Wien Meidling</strong>
-      <div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn" id="swapBtn" type="button">⇄ Tauschen</button>
         <button class="btn btn-pri" id="updBtn" type="button">↻ Aktualisieren</button>
+        <a class="btn btn-red" href="https://fahrplan.oebb.at/" target="_blank" rel="noopener noreferrer">ÖBB Scotty ↗</a>
       </div>
     </div>
   </div>
@@ -56,26 +58,49 @@
     </div>
     <div id="list"></div>
   </div>
+
   <script>
-    var NAMES = { moerbisch: "Mörbisch am See", eisenstadt: "Eisenstadt", wulkaprodersdorf: "Wulkaprodersdorf", donnerskirchen: "Donnerskirchen", neusiedl: "Neusiedl am See", meidling: "Wien Meidling", wienhbf: "Wien Hbf" };
+    var NAMES = {
+      moerbisch: "Mörbisch am See",
+      eisenstadt: "Eisenstadt",
+      wulkaprodersdorf: "Wulkaprodersdorf",
+      donnerskirchen: "Donnerskirchen",
+      neusiedl: "Neusiedl am See",
+      meidling: "Wien Meidling",
+      wienhbf: "Wien Hbf"
+    };
+
+    // HIER IHRE EXAKTEN VERÖFFENTLICHTEN ZEITEN EINTRAGEN:
+    // Schlüssel = "startId_zielId", Werte = Liste mit { t: "AB -> AN", l: "Linie", d: "Details" }
+    var FAHRPLAN = {
+      weekday: {
+        "moerbisch_eisenstadt": new Array(
+          { t: "05:35 → 06:13", l: "Bus 285", d: "05:35 Mörbisch Ödenburgerstr. → 06:13 Eisenstadt Bhf" },
+          { t: "06:35 → 07:13", l: "Bus 285", d: "06:35 Mörbisch Ödenburgerstr. → 07:13 Eisenstadt Bhf" },
+          { t: "07:35 → 08:13", l: "Bus 285", d: "07:35 Mörbisch Ödenburgerstr. → 08:13 Eisenstadt Bhf" },
+          { t: "08:37 → 09:15", l: "Bus 285", d: "08:37 Mörbisch Ödenburgerstr. → 09:15 Eisenstadt Bhf" },
+          { t: "10:48 → 11:26", l: "Bus 285", d: "10:48 Mörbisch Ödenburgerstr. → 11:26 Eisenstadt Bhf" },
+          { t: "12:48 → 13:26", l: "Bus 285", d: "12:48 Mörbisch Ödenburgerstr. → 13:26 Eisenstadt Bhf" },
+          { t: "14:48 → 15:26", l: "Bus 285", d: "14:48 Mörbisch Ödenburgerstr. → 15:26 Eisenstadt Bhf" },
+          { t: "16:48 → 17:26", l: "Bus 285", d: "16:48 Mörbisch Ödenburgerstr. → 17:26 Eisenstadt Bhf" }
+        ),
+        "eisenstadt_meidling": new Array(
+          { t: "05:52 → 06:56", l: "REX 65 (Direkt)", d: "Direktzug REX 65 Eisenstadt → Wulkaprodersdorf → Wien Meidling" },
+          { t: "06:52 → 07:56", l: "REX 65 (Direkt)", d: "Direktzug REX 65 Eisenstadt → Wulkaprodersdorf → Wien Meidling" },
+          { t: "07:52 → 08:56", l: "REX 65 (Direkt)", d: "Direktzug REX 65 Eisenstadt → Wulkaprodersdorf → Wien Meidling" },
+          { t: "08:52 → 09:56", l: "REX 65 (Direkt)", d: "Direktzug REX 65 Eisenstadt → Wulkaprodersdorf → Wien Meidling" },
+          { t: "12:52 → 13:56", l: "REX 65 (Direkt)", d: "Direktzug REX 65 Eisenstadt → Wulkaprodersdorf → Wien Meidling" },
+          { t: "15:52 → 16:56", l: "REX 65 (Direkt)", d: "Direktzug REX 65 Eisenstadt → Wulkaprodersdorf → Wien Meidling" },
+          { t: "17:52 → 18:56", l: "REX 65 (Direkt)", d: "Direktzug REX 65 Eisenstadt → Wulkaprodersdorf → Wien Meidling" }
+        )
+      },
+      saturday: {},
+      sunday: {}
+    };
+
     var day = "weekday", start = "moerbisch", end = "meidling";
     function pad(n) { return n < 10 ? "0" + n : "" + n; }
-    function getRows(a, b, d) {
-      var res = new Array(), sH = d === "weekday" ? 5 : 6, eH = d === "weekday" ? 22 : 21;
-      for (var h = sH; h <= eH; h++) {
-        var hh = pad(h), nh = pad(h + 1);
-        if (a === "moerbisch" && b === "eisenstadt") res.push({ t: hh + ":14 → " + hh + ":45", m: 31, l: "Bus 285 Direkt", d: hh + ":14 Mörbisch → " + hh + ":45 Eisenstadt" });
-        else if (a === "eisenstadt" && b === "moerbisch") res.push({ t: hh + ":10 → " + hh + ":41", m: 31, l: "Bus 285 Direkt", d: hh + ":10 Eisenstadt → " + hh + ":41 Mörbisch" });
-        else if (a === "moerbisch" && (b === "meidling" || b === "wienhbf")) res.push({ t: hh + ":14 → " + nh + (b === "wienhbf" ? ":49" : ":56"), m: b === "wienhbf" ? 95 : 102, l: "Bus 285 + REX 64 + REX 6", d: hh + ":14 Bus 285 bis Eisenstadt → " + hh + ":52 REX 64 bis Wulkaprodersdorf → " + nh + ":07 REX 6 nach Wien" });
-        else if ((a === "meidling" || a === "wienhbf") && b === "moerbisch") res.push({ t: hh + (a === "meidling" ? ":04" : ":11") + " → " + nh + ":41", m: a === "meidling" ? 97 : 90, l: "REX 6 + REX 64 + Bus 285", d: "Ab Wien mit REX 6 bis Wulkaprodersdorf → " + hh + ":58 REX 64 bis Eisenstadt → " + nh + ":10 Bus 285" });
-        else if (a === "eisenstadt" && (b === "meidling" || b === "wienhbf")) res.push({ t: hh + ":52 → " + nh + (b === "wienhbf" ? ":49" : ":56"), m: b === "wienhbf" ? 57 : 64, l: "REX 64 + REX 6", d: hh + ":52 REX 64 bis Wulkaprodersdorf → " + nh + ":07 REX 6 nach Wien" });
-        else if ((a === "meidling" || a === "wienhbf") && b === "eisenstadt") res.push({ t: hh + (a === "meidling" ? ":04" : ":11") + " → " + nh + ":07", m: a === "meidling" ? 63 : 56, l: "REX 6 + REX 64", d: "REX 6 bis Wulkaprodersdorf → " + hh + ":58 REX 64 nach Eisenstadt" });
-        else if ((a === "neusiedl" || a === "donnerskirchen") && (b === "meidling" || b === "wienhbf")) res.push({ t: hh + (a === "neusiedl" ? ":16" : ":02") + " → " + (a === "neusiedl" && b === "wienhbf" ? hh : nh) + (b === "wienhbf" ? ":54" : ":01"), m: 44, l: "REX 64 Direkt", d: "Direktzug REX 64 ohne Umstieg" });
-        else if ((a === "meidling" || a === "wienhbf") && (b === "neusiedl" || b === "donnerskirchen")) res.push({ t: hh + (a === "meidling" ? ":59" : ":06") + " → " + (a === "meidling" ? nh : hh) + (b === "neusiedl" ? ":44" : ":58"), m: 44, l: "REX 64 Direkt", d: "Direktzug REX 64 ohne Umstieg" });
-        else res.push({ t: hh + ":15 → " + nh + ":05", m: 50, l: "REX 64 / Regionalbus", d: "Regelfahrplan (VOR Fahrplanbild 512/731)" });
-      }
-      return res;
-    }
+
     function draw() {
       var sb = document.querySelectorAll(".st-btn");
       for (var i = 0; i < sb.length; i++) {
@@ -84,31 +109,47 @@
       }
       var db = document.querySelectorAll(".day-btn");
       for (var j = 0; j < db.length; j++) db[j].classList.toggle("active", db[j].getAttribute("data-day") === day);
+
       var list = document.getElementById("list");
       list.innerHTML = "";
       if (!start || !end) { document.getElementById("routeTxt").textContent = "Start & Ziel wählen"; return; }
+
       var title = NAMES[start] + " → " + NAMES[end];
       document.getElementById("routeTxt").textContent = title;
       document.getElementById("boardTitle").textContent = title;
-      var rows = getRows(start, end, day), now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), shown = new Array();
+
+      var key = start + "_" + end;
+      var rows = (FAHRPLAN[day] && FAHRPLAN[day][key]) ? FAHRPLAN[day][key] : null;
+
+      if (!rows) {
+        var infoDiv = document.createElement("div");
+        infoDiv.className = "item";
+        infoDiv.innerHTML = "<div class='item-top'><span>Noch keine Zeiten für " + title + " hinterlegt</span></div><div class='item-sub'>Tragen Sie die Zeiten im Skript unter \"" + key + "\" ein oder prüfen Sie den aktuellen Fahrplan auf VOR / ÖBB.</div>";
+        list.appendChild(infoDiv);
+        return;
+      }
+
+      var now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), shown = new Array();
       for (var k = 0; k < rows.length; k++) {
         var depM = parseInt(rows[k].t.substr(0, 2), 10) * 60 + parseInt(rows[k].t.substr(3, 2), 10);
         if (depM >= nowM) shown.push({ r: rows[k], diff: depM - nowM });
       }
       if (shown.length === 0) {
-        for (var m = 0; m < 5; m++) shown.push({ r: rows[m], diff: -1 });
+        for (var m = 0; m < rows.length; m++) shown.push({ r: rows[m], diff: -1 });
       }
-      for (var c = 0; c < Math.min(6, shown.length); c++) {
+
+      for (var c = 0; c < shown.length; c++) {
         (function (obj) {
           var div = document.createElement("div");
           div.className = "item";
-          var inTxt = obj.diff >= 0 ? "in " + obj.diff + " Min." : "Morgen früh";
-          div.innerHTML = "<div class='item-top'><span>" + obj.r.t + "</span><span style='color:#34d399;font-size:0.85rem'>" + obj.r.m + " Min. (" + inTxt + ") ▼</span></div><div class='item-sub'>" + obj.r.l + "</div><div class='item-det'>" + obj.r.d + "</div>";
+          var inTxt = obj.diff >= 0 ? "in " + obj.diff + " Min." : "Morgen";
+          div.innerHTML = "<div class='item-top'><span>" + obj.r.t + "</span><span style='color:#34d399;font-size:0.85rem'>" + inTxt + " ▼</span></div><div class='item-sub'>" + obj.r.l + "</div><div class='item-det'>" + obj.r.d + "</div>";
           div.onclick = function () { div.classList.toggle("open"); };
           list.appendChild(div);
         })(shown[c]);
       }
     }
+
     var sbAll = document.querySelectorAll(".st-btn");
     for (var s = 0; s < sbAll.length; s++) sbAll[s].onclick = function () {
       var id = this.getAttribute("data-id");
