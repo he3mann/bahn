@@ -137,12 +137,21 @@ var db = document.querySelectorAll(".day-btn");
 for (var j = 0; j < db.length; j++) db[j].classList.toggle("active", db[j].getAttribute("data-day") === day);
 var list = document.getElementById("list");
 list.innerHTML = "";
-if (!start || !end) { document.getElementById("routeTxt").textContent = "Start & Ziel wählen"; return; }
+if (!start || !end || start === end) {
+        document.getElementById("routeTxt").textContent = "Bitte Start und Ziel wählen";
+        document.getElementById("boardTitle").textContent = "Abfahrten";
+        list.innerHTML = "<p style=\"color:#94a3b8\">Bitte zwei unterschiedliche Haltestellen auswählen.</p>";
+        return;
+      }
 var title = NAMES[start] + " → " + NAMES[end];
 document.getElementById("routeTxt").textContent = title;
 document.getElementById("boardTitle").textContent = title;
 var rows = getData(start, end, day);
 rows.sort(function (a, b) { return a.dep.localeCompare(b.dep); });
+if (!rows.length) {
+  list.innerHTML = "<p style=\"color:#fbbf24\">Für diese Strecke sind in den hinterlegten Daten keine Verbindungen vorhanden.</p>";
+  return;
+}
 var now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), shown = new Array();
 for (var k = 0; k < rows.length; k++) {
 var depM = toM(rows[k].dep);
@@ -183,7 +192,11 @@ list.appendChild(div);
 var sbAll = document.querySelectorAll(".st-btn");
 for (var s = 0; s < sbAll.length; s++) sbAll[s].onclick = function () {
 var id = this.getAttribute("data-id");
-if (id === start) start = null; else if (id === end) end = null; else if (!start) start = id; else end = id;
+if (id === start) { start = null; }
+      else if (id === end) { end = null; }
+      else if (!start) { start = id; }
+      else if (!end) { end = id; }
+      else { start = end; end = id; }
 draw();
 };
 var dbAll = document.querySelectorAll(".day-btn");
@@ -192,4 +205,6 @@ document.getElementById("swapBtn").onclick = function () { var t = start; start 
 document.getElementById("updBtn").onclick = draw;
 setInterval(function () { var n = new Date(); document.getElementById("clock").textContent = pad(n.getHours()) + ":" + pad(n.getMinutes()) + ":" + pad(n.getSeconds()); }, 1000);
 draw();
-
+  </script>
+</body>
+</html>
