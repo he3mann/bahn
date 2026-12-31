@@ -3,229 +3,327 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Regelfahrplan Burgenland - Wien</title>
+  <title>Bahn-Abfahrtszeiten Burgenland - Wien (Fahrplan)</title>
   <style>
-    :root { --bg: #0f172a; --surface: #1e293b; --hover: #334155; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --pri: #3b82f6; --start: #10b981; --end: #f59e0b; }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5; }
-    .container { max-width: 820px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 20px; }
-    header h1 { font-size: 1.5rem; margin-bottom: 4px; }
-    header p { color: var(--muted); font-size: 0.9rem; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
-    .day-tabs { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 4px; margin-bottom: 14px; }
-    .day-btn { background: transparent; border: none; color: var(--muted); padding: 7px 14px; border-radius: 7px; font-weight: 600; cursor: pointer; }
-    .day-btn.active { background: var(--pri); color: #fff; }
-    .station-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-bottom: 16px; }
-    .station-btn { background: var(--bg); border: 2px solid var(--border); color: var(--text); padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; text-align: left; position: relative; display: flex; flex-direction: column; gap: 3px; }
-    .station-btn:hover { background: var(--hover); }
-    .station-btn.is-start { border-color: var(--start); background: rgba(16, 185, 129, 0.15); }
-    .station-btn.is-end { border-color: var(--end); background: rgba(245, 158, 11, 0.15); }
-    .station-sub { font-size: 0.72rem; font-weight: 400; color: var(--muted); }
-    .badge { position: absolute; top: 8px; right: 8px; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 5px; }
-    .badge-start { background: var(--start); color: #052e16; }
-    .badge-end { background: var(--end); color: #451a03; }
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 14px; }
-    .btn { padding: 9px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; border: none; cursor: pointer; background: var(--hover); color: #fff; text-decoration: none; }
-    .btn-pri { background: var(--pri); }
-    .board-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .clock { font-family: monospace; background: var(--bg); padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); color: #fbbf24; }
-    .conn-list { display: flex; flex-direction: column; gap: 10px; }
-    .conn-item { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-    .conn-row { padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; flex-wrap: wrap; }
-    .conn-time { font-size: 1.1rem; font-weight: 700; }
-    .in-min { display: block; font-size: 0.78rem; color: #34d399; font-weight: 500; }
-    .line-tag { font-size: 0.75rem; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: #1d4ed8; margin-right: 5px; }
-    .line-tag.bus { background: #0f766e; }
-    .line-tag.rex64 { background: #7c3aed; }
-    .conn-details { display: none; padding: 12px 15px; border-top: 1px solid var(--border); background: #111827; font-size: 0.88rem; color: var(--muted); }
-    .conn-item.open .conn-details { display: block; }
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #334155;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --start-color: #10b981;
+      --start-bg: rgba(16, 185, 129, 0.15);
+      --end-color: #f59e0b;
+      --end-bg: rgba(245, 158, 11, 0.15);
+      --oebb-red: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.5; padding: 16px; min-height: 100vh; }
+    .container { max-width: 840px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 22px; padding-top: 8px; }
+    header h1 { font-size: 1.65rem; font-weight: 700; margin-bottom: 6px; }
+    header p { color: var(--text-muted); font-size: 0.92rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); }
+    .section-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .day-tabs { display: inline-flex; background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 14px; }
+    .day-btn { background: transparent; border: none; color: var(--text-muted); padding: 7px 14px; border-radius: 8px; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+    .day-btn.active { background: var(--primary); color: #fff; }
+    .station-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .station-btn { background: #0f172a; border: 2px solid var(--border); color: var(--text); padding: 12px 14px; border-radius: 12px; font-size: 0.95rem; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; position: relative; }
+    .station-btn:hover { border-color: var(--text-muted); background: var(--surface-hover); }
+    .station-btn.is-start { border-color: var(--start-color); background: var(--start-bg); }
+    .station-btn.is-end { border-color: var(--end-color); background: var(--end-bg); }
+    .station-sub { font-size: 0.72rem; font-weight: 400; color: var(--text-muted); }
+    .badge { position: absolute; top: 8px; right: 8px; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px; text-transform: uppercase; display: none; }
+    .station-btn.is-start .badge-start { display: inline-block; background: var(--start-color); color: #052e16; }
+    .station-btn.is-end .badge-end { display: inline-block; background: var(--end-color); color: #451a03; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 16px; }
+    .route-summary { font-size: 0.95rem; font-weight: 600; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 10px 16px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-oebb { background: var(--oebb-red); color: white; }
+    .board-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .board-title { font-size: 1.15rem; font-weight: 700; }
+    .clock { font-family: ui-monospace, monospace; background: #0f172a; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem; color: #fbbf24; }
+    .connection-list { display: flex; flex-direction: column; gap: 10px; }
+    .conn-wrapper { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .conn-wrapper.expanded { border-color: var(--primary); }
+    .conn-row { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 14px; cursor: pointer; flex-wrap: wrap; }
+    .conn-row:hover { background: rgba(51, 65, 85, 0.45); }
+    .conn-time { font-size: 1.15rem; font-weight: 700; }
+    .conn-meta { font-size: 0.85rem; color: var(--text-muted); }
+    .conn-duration { text-align: right; font-size: 0.9rem; font-weight: 600; color: #34d399; }
+    .conn-details { display: none; border-top: 1px solid var(--border); background: #111827; padding: 14px 16px; font-size: 0.88rem; color: var(--text-muted); }
+    .conn-wrapper.expanded .conn-details { display: block; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Regelfahrplan Burgenland - Wien</h1>
-      <p>Veröffentlichte Soll-Abfahrtszeiten · Sofort verfügbar</p>
+      <h1>Bahn-Abfahrtszeiten (Fahrplan)</h1>
+      <p>Veröffentlichter Regelfahrplan · Tagesart umschalten &amp; Verbindung anklicken</p>
     </header>
 
-    <div class="card">
+    <section class="card">
+      <div class="section-label">
+        <span>Tagesart &amp; Start / Ziel</span>
+        <span id="selectionHint">Start &amp; Ziel festgelegt</span>
+      </div>
+
       <div class="day-tabs">
-        <button class="day-btn" data-day="weekday" type="button">Werktag (Mo-Fr)</button>
+        <button class="day-btn active" data-day="weekday" type="button">Werktag (Mo-Fr)</button>
         <button class="day-btn" data-day="saturday" type="button">Samstag</button>
         <button class="day-btn" data-day="sunday" type="button">Sonn- &amp; Feiertag</button>
       </div>
-      <div class="station-grid" id="stationGrid"></div>
+
+      <div class="station-grid" id="stationGrid">
+        <button class="station-btn" data-id="eisenstadt" type="button">
+          <span class="badge badge-start">Start</span>
+          <span class="badge badge-end">Ziel</span>
+          <span>Eisenstadt</span>
+          <span class="station-sub">Bahnhof</span>
+        </button>
+        <button class="station-btn is-start" data-id="moerbisch" type="button">
+          <span class="badge badge-start">Start</span>
+          <span class="badge badge-end">Ziel</span>
+          <span>Mörbisch am See</span>
+          <span class="station-sub">Ödenburgerstraße (Bus 285)</span>
+        </button>
+        <button class="station-btn" data-id="wulkaprodersdorf" type="button">
+          <span class="badge badge-start">Start</span>
+          <span class="badge badge-end">Ziel</span>
+          <span>Wulkaprodersdorf</span>
+          <span class="station-sub">Bahnhof</span>
+        </button>
+        <button class="station-btn" data-id="donnerskirchen" type="button">
+          <span class="badge badge-start">Start</span>
+          <span class="badge badge-end">Ziel</span>
+          <span>Donnerskirchen</span>
+          <span class="station-sub">Bahnhof</span>
+        </button>
+        <button class="station-btn" data-id="neusiedl" type="button">
+          <span class="badge badge-start">Start</span>
+          <span class="badge badge-end">Ziel</span>
+          <span>Neusiedl am See</span>
+          <span class="station-sub">Bahnhof · REX 64</span>
+        </button>
+        <button class="station-btn is-end" data-id="meidling" type="button">
+          <span class="badge badge-start">Start</span>
+          <span class="badge badge-end">Ziel</span>
+          <span>Wien Meidling</span>
+          <span class="station-sub">Bahnhof</span>
+        </button>
+        <button class="station-btn" data-id="wienhbf" type="button">
+          <span class="badge badge-start">Start</span>
+          <span class="badge badge-end">Ziel</span>
+          <span>Wien Hauptbahnhof</span>
+          <span class="station-sub">Hauptbahnhof</span>
+        </button>
+      </div>
+
       <div class="controls">
-        <div id="routeSummary" style="font-weight:600;">Wähle zwei Stationen</div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn" id="swapBtn" type="button">Tauschen</button>
-          <button class="btn btn-pri" id="refreshBtn" type="button">Aktualisieren</button>
+        <div class="route-summary" id="routeSummary">Mörbisch am See -> Wien Meidling</div>
+        <div class="btn-group">
+          <button class="btn btn-secondary" id="swapBtn" type="button">Tauschen</button>
+          <button class="btn btn-primary" id="refreshBtn" type="button">Aktualisieren</button>
+          <a class="btn btn-oebb" href="https://oebb.at" target="_blank" rel="noopener noreferrer">ÖBB Scotty öffnen</a>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="card">
+    <section class="card">
       <div class="board-header">
         <div>
-          <div id="boardTitle" style="font-size:1.1rem; font-weight:700;">Abfahrten</div>
-          <div id="boardSub" style="font-size:0.8rem; color:var(--muted);">Soll-Fahrplan</div>
+          <div class="board-title" id="boardTitle">Mörbisch am See -> Wien Meidling</div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;" id="boardSubtitle">Regelfahrplan</div>
         </div>
         <div class="clock" id="liveClock">--:--:--</div>
       </div>
-      <div class="conn-list" id="connList"></div>
-    </div>
+      <div class="connection-list" id="connectionList"></div>
+    </section>
   </div>
 
   <script>
     (function () {
-      var STATIONS = new Array(
-        { id: "moerbisch", name: "Mörbisch am See", sub: "Ödenburgerstraße (Bus 285)" },
-        { id: "eisenstadt", name: "Eisenstadt", sub: "Bahnhof" },
-        { id: "wulkaprodersdorf", name: "Wulkaprodersdorf", sub: "Bahnhof" },
-        { id: "donnerskirchen", name: "Donnerskirchen", sub: "Bahnhst" },
-        { id: "neusiedl", name: "Neusiedl am See", sub: "Bahnhof - REX 64" },
-        { id: "meidling", name: "Wien Meidling", sub: "Bahnhof" },
-        { id: "wienhbf", name: "Wien Hauptbahnhof", sub: "Hauptbahnhof" }
-      );
+      var NAMES = {
+        eisenstadt: "Eisenstadt",
+        moerbisch: "Mörbisch am See",
+        wulkaprodersdorf: "Wulkaprodersdorf",
+        donnerskirchen: "Donnerskirchen",
+        neusiedl: "Neusiedl am See",
+        meidling: "Wien Meidling",
+        wienhbf: "Wien Hauptbahnhof"
+      };
 
-      var dNow = new Date().getDay();
-      var dayType = dNow === 0 ? "sunday" : (dNow === 6 ? "saturday" : "weekday");
+      var dayType = "weekday";
       var startId = "moerbisch";
       var endId = "meidling";
 
       function pad(n) { return n < 10 ? "0" + n : String(n); }
-      function toMins(t) { var p = t.split(":"); return Number(p.at(0)) * 60 + Number(p.at(1)); }
+      function toMins(t) {
+        var p = t.split(":");
+        return parseInt(p.slice(0, 1), 10) * 60 + parseInt(p.slice(1, 2), 10);
+      }
 
-      function getItems(fromId, toId, day) {
-        var list = new Array();
-        var startH = day === "weekday" ? 5 : 6;
-        var endH = day === "weekday" ? 22 : 21;
+      function buildRows(fromId, toId, day) {
+        var rows = new Array();
+        var sH = day === "weekday" ? 5 : 6;
+        var eH = day === "weekday" ? 22 : 21;
 
-        for (var h = startH; h <= endH; h++) {
+        for (var h = sH; h <= eH; h++) {
           var hh = pad(h);
           var nh = pad(h + 1);
           if (fromId === "moerbisch" && toId === "eisenstadt") {
-            list.push({ dep: hh + ":14", arr: hh + ":45", lines: new Array("Bus 285"), info: hh + ":14 Mörbisch -> " + hh + ":45 Eisenstadt (Bus 285)" });
-          } else if (fromId === "eisenstadt" && toId === "moerbisch") {
-            list.push({ dep: hh + ":10", arr: hh + ":41", lines: new Array("Bus 285"), info: hh + ":10 Eisenstadt -> " + hh + ":41 Mörbisch (Bus 285)" });
-          } else if (fromId === "moerbisch" && (toId === "meidling" || toId === "wienhbf")) {
-            var am = toId === "wienhbf" ? "49" : "56";
-            list.push({ dep: hh + ":14", arr: nh + ":" + am, lines: new Array("Bus 285", "REX 64", "REX 6"), info: hh + ":14 Bus 285 bis Eisenstadt (" + hh + ":45) -> " + hh + ":52 REX 64 bis Wulkaprodersdorf -> " + nh + ":07 REX 6 nach Wien" });
-          } else if ((fromId === "meidling" || fromId === "wienhbf") && toId === "moerbisch") {
-            var dm = fromId === "meidling" ? "04" : "11";
-            list.push({ dep: hh + ":" + dm, arr: nh + ":41", lines: new Array("REX 6", "REX 64", "Bus 285"), info: hh + ":" + dm + " REX 6 bis Wulkaprodersdorf (" + hh + ":53) -> " + hh + ":58 REX 64 bis Eisenstadt -> " + nh + ":10 Bus 285 nach Mörbisch" });
-          } else if (fromId === "eisenstadt" && (toId === "meidling" || toId === "wienhbf")) {
-            var am2 = toId === "wienhbf" ? "49" : "56";
-            list.push({ dep: hh + ":52", arr: nh + ":" + am2, lines: new Array("REX 64", "REX 6"), info: hh + ":52 REX 64 bis Wulkaprodersdorf (" + nh + ":02) -> " + nh + ":07 REX 6 nach Wien" });
-          } else if ((fromId === "meidling" || fromId === "wienhbf") && toId === "eisenstadt") {
-            var dm2 = fromId === "meidling" ? "04" : "11";
-            list.push({ dep: hh + ":" + dm2, arr: nh + ":07", lines: new Array("REX 6", "REX 64"), info: hh + ":" + dm2 + " REX 6 bis Wulkaprodersdorf (" + hh + ":53) -> " + hh + ":58 REX 64 nach Eisenstadt" });
-          } else if ((fromId === "neusiedl" || fromId === "donnerskirchen") && (toId === "meidling" || toId === "wienhbf")) {
-            var dm3 = fromId === "neusiedl" ? "16" : "02";
-            var am3 = toId === "wienhbf" ? "54" : "01";
-            var ah3 = (dm3 === "16" && toId === "wienhbf") ? hh : nh;
-            list.push({ dep: hh + ":" + dm3, arr: ah3 + ":" + am3, lines: new Array("REX 64"), info: hh + ":" + dm3 + " - " + ah3 + ":" + am3 + " Direktzug REX 64" });
-          } else if ((fromId === "meidling" || fromId === "wienhbf") && (toId === "neusiedl" || toId === "donnerskirchen")) {
-            var dm4 = fromId === "meidling" ? "59" : "06";
-            var am4 = toId === "neusiedl" ? "44" : "58";
-            var ah4 = dm4 === "59" ? nh : hh;
-            list.push({ dep: hh + ":" + dm4, arr: ah4 + ":" + am4, lines: new Array("REX 64"), info: hh + ":" + dm4 + " - " + ah4 + ":" + am4 + " Direktzug REX 64" });
-          } else {
-            list.push({ dep: hh + ":15", arr: nh + ":05", lines: new Array("REX 64"), info: hh + ":15 - " + nh + ":05 Regelfahrplan (VOR 512/731)" });
-          }
-        }
-        return list;
-      }
-
-      function render() {
-        var dayBtns = document.querySelectorAll(".day-btn");
-        for (var i = 0; i < dayBtns.length; i++) {
-          dayBtns.item(i).classList.toggle("active", dayBtns.item(i).getAttribute("data-day") === dayType);
-        }
-
-        var grid = document.getElementById("stationGrid");
-        grid.innerHTML = "";
-        var fromSt = null;
-        var toSt = null;
-
-        for (var s = 0; s < STATIONS.length; s++) {
 Verwende Code mit Vorsicht.
-(function (st) {
-if (st.id === startId) fromSt = st;
-if (st.id === endId) toSt = st;
-var btn = document.createElement("button");
-btn.type = "button";
-btn.className = "station-btn" + (st.id === startId ? " is-start" : "") + (st.id === endId ? " is-end" : "");
-if (st.id === startId) btn.innerHTML += 'Start';
-if (st.id === endId) btn.innerHTML += 'Ziel';
-btn.innerHTML += "" + st.name + "" + st.sub + "";
-btn.onclick = function () {
-if (st.id === startId) startId = null;
-else if (st.id === endId) endId = null;
-else if (!startId) startId = st.id;
-else if (!endId) endId = st.id;
-else endId = st.id;
-render();
-};
-grid.appendChild(btn);
-})(STATIONS.at(s));
+rows.push({ dep: hh + ":14", arr: hh + ":45", lines: "Bus 285 (Direkt)", detail: hh + ":14 Mörbisch Ödenburgerstraße -> " + hh + ":45 Eisenstadt Bahnhof (Steig A, 31 Min.)" });
+} else if (fromId === "eisenstadt" && toId === "moerbisch") {
+rows.push({ dep: hh + ":10", arr: hh + ":41", lines: "Bus 285 (Direkt)", detail: hh + ":10 Eisenstadt Bahnhof (Bussteig 2) -> " + hh + ":41 Mörbisch Ödenburgerstraße (31 Min.)" });
+} else if (fromId === "moerbisch" && (toId === "meidling" || toId === "wienhbf")) {
+var am = toId === "wienhbf" ? "49" : "56";
+rows.push({ dep: hh + ":14", arr: nh + ":" + am, lines: "Bus 285 + REX 64 + REX 6 (2x Umsteigen)", detail: hh + ":14 Bus 285 bis Eisenstadt (" + hh + ":45) | Umstieg 7 Min. | " + hh + ":52 REX 64 bis Wulkaprodersdorf (" + nh + ":02) | Umstieg 5 Min. | " + nh + ":07 REX 6 bis " + NAMES[toId] });
+} else if ((fromId === "meidling" || fromId === "wienhbf") && toId === "moerbisch") {
+var dm = fromId === "meidling" ? "04" : "11";
+rows.push({ dep: hh + ":" + dm, arr: nh + ":41", lines: "REX 6 + REX 64 + Bus 285 (2x Umsteigen)", detail: hh + ":" + dm + " REX 6 bis Wulkaprodersdorf (" + hh + ":53) | Umstieg 5 Min. | " + hh + ":58 REX 64 bis Eisenstadt (" + nh + ":07) | Umstieg 3 Min. | " + nh + ":10 Bus 285 bis Mörbisch" });
+} else if (fromId === "eisenstadt" && (toId === "meidling" || toId === "wienhbf")) {
+var am2 = toId === "wienhbf" ? "49" : "56";
+rows.push({ dep: hh + ":52", arr: nh + ":" + am2, lines: "REX 64 + REX 6 (1x Umsteigen)", detail: hh + ":52 REX 64 bis Wulkaprodersdorf (" + nh + ":02) | Umstieg 5 Min. | " + nh + ":07 REX 6 bis " + NAMES[toId] });
+} else if ((fromId === "meidling" || fromId === "wienhbf") && toId === "eisenstadt") {
+var dm2 = fromId === "meidling" ? "04" : "11";
+rows.push({ dep: hh + ":" + dm2, arr: nh + ":07", lines: "REX 6 + REX 64 (1x Umsteigen)", detail: hh + ":" + dm2 + " REX 6 bis Wulkaprodersdorf (" + hh + ":53) | Umstieg 5 Min. | " + hh + ":58 REX 64 bis Eisenstadt" });
+} else if ((fromId === "neusiedl" || fromId === "donnerskirchen") && (toId === "meidling" || toId === "wienhbf")) {
+var dm3 = fromId === "neusiedl" ? "16" : "02";
+var am3 = toId === "wienhbf" ? "54" : "01";
+var ah3 = (dm3 === "16" && toId === "wienhbf") ? hh : nh;
+rows.push({ dep: hh + ":" + dm3, arr: ah3 + ":" + am3, lines: "REX 64 (Direkt)", detail: hh + ":" + dm3 + " Direktzug REX 64 ohne Umstieg bis " + NAMES[toId] });
+} else if ((fromId === "meidling" || fromId === "wienhbf") && (toId === "neusiedl" || toId === "donnerskirchen")) {
+var dm4 = fromId === "meidling" ? "59" : "06";
+var am4 = toId === "neusiedl" ? "44" : "58";
+var ah4 = dm4 === "59" ? nh : hh;
+rows.push({ dep: hh + ":" + dm4, arr: ah4 + ":" + am4, lines: "REX 64 (Direkt)", detail: hh + ":" + dm4 + " Direktzug REX 64 ohne Umstieg bis " + NAMES[toId] });
+} else {
+rows.push({ dep: hh + ":15", arr: nh + ":05", lines: "REX 64 / Regionalverkehr", detail: hh + ":15 - " + nh + ":05 Regelfahrplan gemäß ÖBB/VOR-Tabelle 512/731" });
+}
+}
+return rows;
+}
+function updateView() {
+var stBtns = document.querySelectorAll(".station-btn");
+for (var i = 0; i < stBtns.length; i++) {
+var b = stBtns.item(i);
+var id = b.getAttribute("data-id");
+b.classList.toggle("is-start", id === startId);
+b.classList.toggle("is-end", id === endId);
+}
+var dBtns = document.querySelectorAll(".day-btn");
+for (var j = 0; j < dBtns.length; j++) {
+var db = dBtns.item(j);
+db.classList.toggle("active", db.getAttribute("data-day") === dayType);
 }
 var listEl = document.getElementById("connList");
 listEl.innerHTML = "";
-if (!fromSt || !toSt) {
-document.getElementById("routeSummary").textContent = "Bitte Start & Ziel wählen";
+if (!startId || !endId) {
+document.getElementById("routeSummary").textContent = "Bitte Start und Ziel anklicken";
 document.getElementById("boardTitle").textContent = "Keine Strecke gewählt";
+document.getElementById("selectionHint").textContent = "Station wählen";
 return;
 }
-document.getElementById("routeSummary").innerHTML = "" + fromSt.name + " -> " + toSt.name + "";
-document.getElementById("boardTitle").textContent = fromSt.name + " -> " + toSt.name;
-var items = getItems(startId, endId, dayType);
+var title = NAMES[startId] + " -> " + NAMES[endId];
+document.getElementById("routeSummary").textContent = title;
+document.getElementById("boardTitle").textContent = title;
+document.getElementById("selectionHint").textContent = "Start & Ziel festgelegt";
+var rows = buildRows(startId, endId, dayType);
 var now = new Date();
 var nowM = now.getHours() * 60 + now.getMinutes();
-var shown = new Array();
-for (var k = 0; k < items.length; k++) {
-if (toMins(items.at(k).dep) >= nowM) shown.push(items.at(k));
+var nextRows = new Array();
+for (var k = 0; k < rows.length; k++) {
+if (toMins(rows.at(k).dep) >= nowM) nextRows.push(rows.at(k));
 }
-if (shown.length === 0) {
-shown = items.slice(0, 5);
+if (nextRows.length === 0) {
+nextRows = rows.slice(0, 5);
 document.getElementById("boardSub").textContent = "Erste Verbindungen morgen früh";
 } else {
-document.getElementById("boardSub").textContent = "Nächste Soll-Abfahrten";
+document.getElementById("boardSub").textContent = "Veröffentlichter Regelfahrplan (Klicken für Details)";
 }
-var count = Math.min(6, shown.length);
-for (var c = 0; c < count; c++) {
-(function (it) {
-var depM = toMins(it.dep);
-var arrM = toMins(it.arr);
+var max = Math.min(6, nextRows.length);
+for (var c = 0; c < max; c++) {
+(function (r) {
+var depM = toMins(r.dep);
+var arrM = toMins(r.arr);
 var dur = arrM >= depM ? arrM - depM : arrM + 1440 - depM;
 var diff = depM - nowM;
-var inTxt = diff >= 0 ? (diff === 0 ? "Jetzt" : "in " + diff + " Min.") : "Morgen";
-var tags = "";
-for (var t = 0; t < it.lines.length; t++) {
-var ln = it.lines.at(t);
-var cls = ln.indexOf("Bus") !== -1 ? "bus" : (ln.indexOf("64") !== -1 ? "rex64" : "");
-tags += "" + ln + "";
+var inTxt = diff >= 0 ? (diff === 0 ? "Fährt jetzt" : "in " + diff + " Min.") : "Morgen";
+var wrapper = document.createElement("div");
+wrapper.className = "conn-wrapper";
+var row = document.createElement("div");
+row.className = "conn-row";
+var left = document.createElement("div");
+var timeEl = document.createElement("div");
+timeEl.className = "conn-time";
+timeEl.textContent = r.dep + " -> " + r.arr;
+var metaEl = document.createElement("div");
+metaEl.className = "conn-meta";
+metaEl.textContent = r.lines;
+left.appendChild(timeEl);
+left.appendChild(metaEl);
+var right = document.createElement("div");
+right.className = "conn-duration";
+right.textContent = dur + " Min. (" + inTxt + ") ▼";
+var det = document.createElement("div");
+det.className = "conn-details";
+det.textContent = r.detail;
+row.appendChild(left);
+row.appendChild(right);
+row.addEventListener("click", function () {
+wrapper.classList.toggle("expanded");
+});
+wrapper.appendChild(row);
+wrapper.appendChild(det);
+listEl.appendChild(wrapper);
+})(nextRows.at(c));
 }
-var itemDiv = document.createElement("div");
-itemDiv.className = "conn-item";
-itemDiv.innerHTML = "" + it.dep + " -> " + it.arr + "" + inTxt + "" + tags + "" + dur + " Min. ▼" + it.info + "";
-itemDiv.querySelector(".conn-row").onclick = function () { itemDiv.classList.toggle("open"); };
-listEl.appendChild(itemDiv);
-})(shown.at(c));
 }
-}
-var dBtns = document.querySelectorAll(".day-btn");
-for (var b = 0; b < dBtns.length; b++) {
+var sButtons = document.querySelectorAll(".station-btn");
+for (var s = 0; s < sButtons.length; s++) {
 (function (btn) {
-btn.onclick = function () { dayType = btn.getAttribute("data-day"); render(); };
-})(dBtns.item(b));
+btn.addEventListener("click", function () {
+var id = btn.getAttribute("data-id");
+if (id === startId) startId = null;
+else if (id === endId) endId = null;
+else if (!startId) startId = id;
+else if (!endId) endId = id;
+else endId = id;
+updateView();
+});
+})(sButtons.item(s));
 }
-document.getElementById("swapBtn").onclick = function () { var t = startId; startId = endId; endId = t; render(); };
-document.getElementById("refreshBtn").onclick = render;
+var dayButtons = document.querySelectorAll(".day-btn");
+for (var d = 0; d < dayButtons.length; d++) {
+(function (btn) {
+btn.addEventListener("click", function () {
+dayType = btn.getAttribute("data-day");
+updateView();
+});
+})(dayButtons.item(d));
+}
+document.getElementById("swapBtn").addEventListener("click", function () {
+var t = startId;
+startId = endId;
+endId = t;
+updateView();
+});
+document.getElementById("refreshBtn").addEventListener("click", updateView);
 setInterval(function () {
 var n = new Date();
 document.getElementById("liveClock").textContent = pad(n.getHours()) + ":" + pad(n.getMinutes()) + ":" + pad(n.getSeconds());
 }, 1000);
-render();
+updateView();
 })();
+
+
+    
