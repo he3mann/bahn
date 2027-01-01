@@ -61,7 +61,7 @@
       <span id="clock" style="color:#fbbf24; font-family:monospace;"></span>
     </div>
     <div id="list"></div>
-    <p style="color:#94a3b8;font-size:.75rem;margin-top:12px">Fahrplanstand 2026/2027. Bus 285: Abfahrten mit den veröffentlichten Sollfahrplandaten abgeglichen; bei einzelnen Kursen kann die tatsächlich bediente Eisenstädter Haltestelle vom Bahnhof abweichen (Hinweis in der Verbindung). REX65: Die regelmäßige Verbindung Eisenstadt–Wien Meidling ist mit dem offiziellen Fahrplanbild 512 abgeglichen. REX64: Die ausgewiesenen REX64-Verbindungen wurden anhand der Zugspalten im Fahrplanbild 730 (Seiten 1–4) einzeln übertragen. Bei Zugläufen mit besonderen Verkehrstags-Fußnoten gilt weiterhin die Kennzeichnung im Originalfahrplan; bitte diese vor Fahrtantritt in <a href="https://fahrplan.oebb.at/" target="_blank" rel="noopener">ÖBB Scotty</a> prüfen. Offizielle Unterlagen: <a href="https://www.oebb.at/de/dam/jcr%3A0cc2ed69-ba64-41ba-9544-a8c13073e97a/512.pdf" target="_blank" rel="noopener">ÖBB-Fahrplanbild 512 (REX6/REX65)</a> · <a href="https://www.oebb.at/de/dam/jcr%3A9201e2a8-e1d6-4b86-8849-6e57ff3bdefe/730.pdf" target="_blank" rel="noopener">ÖBB-Fahrplanbild 730 (REX64)</a> · <a href="https://www.vor.at/unternehmen/presse/fahrplanwechsel-2027-optimiertes-bahnangebot-fuer-die-ostregion-1" target="_blank" rel="noopener">VOR-Information zum Fahrplanwechsel 2027</a>.</p>
+    <p style="color:#94a3b8;font-size:.75rem;margin-top:12px">Fahrplanstand 2026/2027. Bus 285: Abfahrten mit den veröffentlichten Sollfahrplandaten abgeglichen; bei einzelnen Kursen kann die tatsächlich bediente Eisenstädter Haltestelle vom Bahnhof abweichen (Hinweis in der Verbindung). REX65: Die Abfahrten Eisenstadt–Wien Meidling sind für Werktag, Samstag und Sonn-/Feiertag getrennt aus den Zugspalten des offiziellen Raaberbahn-Fahrplans 512 (Seite 2) übernommen. REX64: Die ausgewiesenen REX64-Verbindungen wurden anhand der Zugspalten im Fahrplanbild 730 (Seiten 1–4) einzeln übertragen. Bei Zugläufen mit besonderen Verkehrstags-Fußnoten gilt weiterhin die Kennzeichnung im Originalfahrplan; bitte diese vor Fahrtantritt in <a href="https://fahrplan.oebb.at/" target="_blank" rel="noopener">ÖBB Scotty</a> prüfen. Offizielle Unterlagen: <a href="https://www.oebb.at/de/dam/jcr%3A0cc2ed69-ba64-41ba-9544-a8c13073e97a/512.pdf" target="_blank" rel="noopener">ÖBB-Fahrplanbild 512 (REX6/REX65)</a> · <a href="https://www.oebb.at/de/dam/jcr%3A9201e2a8-e1d6-4b86-8849-6e57ff3bdefe/730.pdf" target="_blank" rel="noopener">ÖBB-Fahrplanbild 730 (REX64)</a> · <a href="https://www.vor.at/unternehmen/presse/fahrplanwechsel-2027-optimiertes-bahnangebot-fuer-die-ostregion-1" target="_blank" rel="noopener">VOR-Information zum Fahrplanwechsel 2027</a>.</p>
   </div>
   <script>
     var NAMES = { moerbisch: "Mörbisch am See", eisenstadt: "Eisenstadt", eisenstadt_rex65: "Eisenstadt (REX 65)", eisenstadt_rex64: "Eisenstadt (REX 64)", wulkaprodersdorf: "Wulkaprodersdorf", donnerskirchen: "Donnerskirchen", neusiedl: "Neusiedl am See", meidling: "Wien Meidling", wienhbf: "Wien Hbf" };
@@ -127,11 +127,27 @@
           res.push({ dep: depS, arr: arrs[w], l: "REX 6 + REX 65 + Bus 285", det: depS + " ab Wien → Wulkaprodersdorf (:16/:19) → Eisenstadt (:26/:37) → Mörbisch" });
         }
       } else if (a === "eisenstadt" && b === "meidling") {
-        if (d === "weekday") {
-          res.push({ dep: "05:10", arr: b === "meidling" ? "06:01" : "06:09", l: "REX 65 Direkt", det: "05:10 Eisenstadt → Wulkaprodersdorf → Wien" });
-          res.push({ dep: "06:07", arr: b === "meidling" ? "07:01" : "07:09", l: "REX 65 Direkt", det: "06:07 Eisenstadt → Wulkaprodersdorf → Wien" });
-        }
-        for (var h1 = 5; h1 <= 22; h1++) res.push({ dep: pad(h1) + ":31", arr: pad(h1 + 1) + (b === "meidling" ? ":29" : ":37"), l: "REX 65 Direktzug", det: pad(h1) + ":31 ab Eisenstadt direkt bis Wien" });
+        // REX 65: Zugspalten des offiziellen Raaberbahn-Fahrplans 512,
+        // Seite 2 (Eisenstadt ab / Wien Meidling an), gültig ab 13.12.2026.
+        // Die drei Tagesgruppen werden getrennt aus dem Fahrplan übernommen.
+        var rex65Times = d === "weekday"
+          ? new Array(
+              "04:31|05:29", "04:52|05:52", "05:10|06:01", "05:31|06:29",
+              "05:50|06:52", "06:07|07:01", "06:31|07:29", "06:52|07:52",
+              "07:31|08:29", "07:52|08:52", "08:31|09:29", "09:31|10:29",
+              "10:31|11:29", "11:31|12:29", "12:31|13:29", "13:31|14:29",
+              "14:31|15:29", "15:31|16:29", "16:10|17:14", "16:31|17:29",
+              "17:31|18:29", "18:31|19:29", "19:31|20:29", "20:31|21:29",
+              "21:31|22:29", "22:31|23:29"
+            )
+          : new Array(
+              "04:31|05:29", "05:31|06:29", "06:31|07:29", "07:31|08:29",
+              "08:31|09:29", "09:31|10:29", "10:31|11:29", "11:31|12:29",
+              "12:31|13:29", "13:31|14:29", "14:31|15:29", "15:31|16:29",
+              "16:31|17:29", "17:31|18:29", "18:31|19:29", "19:31|20:29",
+              "20:31|21:29", "21:31|22:29", "22:31|23:29"
+            );
+        addL(res, rex65Times, "REX 65", "Direktverbindung Eisenstadt → Wien Meidling laut Fahrplan 512");
       } else if ((a === "meidling" || a === "wienhbf") && b === "eisenstadt") {
         if (d === "weekday") res.push({ dep: a === "wienhbf" ? "05:23" : "05:31", arr: "06:26", l: "REX 6 + REX 65", det: "Umstieg Wulkaprodersdorf (06:16/06:19)" });
         for (var h2 = 6; h2 <= 23; h2++) {
